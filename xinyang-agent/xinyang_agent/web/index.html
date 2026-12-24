@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>信仰 Agent · lele 的个人智能体</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #1b2340 0%, #2b3a67 55%, #4a5fa5 100%);
+    min-height: 100vh; display: flex; justify-content: center; padding: 16px;
+    color: #1f2430;
+  }
+  .app {
+    width: 100%; max-width: 760px; background: #f7f8fc; border-radius: 20px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35); height: calc(100vh - 32px);
+  }
+  header {
+    padding: 20px 24px 14px; background: #fff; border-bottom: 1px solid #e6e9f2;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, #f6c453, #f08a4b);
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+  }
+  header h1 { font-size: 20px; }
+  header p { font-size: 13px; color: #7a8199; margin-top: 2px; }
+  .status { margin-left: auto; font-size: 12px; color: #7a8199; text-align: right; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+         background: #c3c9d9; margin-right: 5px; }
+  .dot.ok { background: #2fbf71; }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex;
+              flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 11px 15px; border-radius: 16px;
+         line-height: 1.65; font-size: 15px; white-space: pre-wrap;
+         word-break: break-word; }
+  .msg.user { align-self: flex-end; background: #3b5bdb; color: #fff;
+              border-bottom-right-radius: 4px; }
+  .msg.agent { align-self: flex-start; background: #fff;
+               border: 1px solid #e6e9f2; border-bottom-left-radius: 4px; }
+  .msg .tool { display: block; margin-top: 6px; font-size: 12px; color: #98a0b8; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 12px; }
+  .quick button {
+    border: 1px solid #d7ddef; background: #fff; color: #3b5bdb;
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .quick button:hover { background: #edf1fd; }
+  form { display: flex; gap: 10px; padding: 14px 20px 20px; background: #fff;
+         border-top: 1px solid #e6e9f2; }
+  #input {
+    flex: 1; border: 1px solid #d7ddef; border-radius: 12px; padding: 12px 14px;
+    font-size: 15px; outline: none; resize: none; font-family: inherit;
+  }
+  #input:focus { border-color: #3b5bdb; }
+  #send {
+    border: none; background: #3b5bdb; color: #fff; padding: 0 22px;
+    border-radius: 12px; font-size: 15px; cursor: pointer;
+  }
+  #send:disabled { opacity: .55; cursor: default; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar">✨</div>
+    <div>
+      <h1>信仰 Agent</h1>
+      <p>lele 的个人智能体 · 愿每一次记录，都有光</p>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">连接中…</span></div>
+  </header>
+
+  <div id="messages"></div>
+
+  <div class="quick">
+    <button data-text="现在几点">🕐 现在几点</button>
+    <button data-text="我的笔记">📝 我的笔记</button>
+    <button data-text="我的待办">✅ 我的待办</button>
+    <button data-text="你能做什么">💡 你能做什么</button>
+  </div>
+
+  <form id="form">
+    <textarea id="input" rows="1" placeholder="和信仰说点什么…例如：记一下：明天去看日出"></textarea>
+    <button id="send" type="submit">发送</button>
+  </form>
+</div>
+
+<script>
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+
+function addMessage(role, text, tool) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  if (tool) {
+    const tag = document.createElement('span');
+    tag.className = 'tool';
+    tag.textContent = '已调用工具：' + tool;
+    div.appendChild(tag);
+  }
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+async function send(text) {
+  text = (text || '').trim();
+  if (!text) return;
+  addMessage('user', text);
+  inputEl.value = '';
+  sendBtn.disabled = true;
+  const pending = addMessage('agent', '思考中…');
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ message: text })
+    });
+    const data = await resp.json();
+    pending.remove();
+    if (!resp.ok) {
+      addMessage('agent', '出错了：' + (data.error || resp.status));
+    } else {
+      addMessage('agent', data.reply, data.tool);
+    }
+  } catch (err) {
+    pending.remove();
+    addMessage('agent', '网络出错了，请确认服务还在运行。');
+  } finally {
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+document.getElementById('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  send(inputEl.value);
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send(inputEl.value);
+  }
+});
+document.querySelectorAll('.quick button').forEach((btn) => {
+  btn.addEventListener('click', () => send(btn.dataset.text));
+});
+
+async function checkHealth() {
+  try {
+    const resp = await fetch('/api/health');
+    const data = await resp.json();
+    document.getElementById('dot').classList.add('ok');
+    document.getElementById('statusText').textContent =
+      data.llm_configured ? '大模型已连接' : '本地演示模式';
+  } catch (e) {
+    document.getElementById('statusText').textContent = '未连接';
+  }
+}
+
+addMessage('agent', '你好，lele，我是信仰 Agent ✨\n你可以让我记笔记、加待办、记住重要的事，或者先点下面的快捷按钮试试。');
+checkHealth();
+inputEl.focus();
+</script>
+</body>
+</html>

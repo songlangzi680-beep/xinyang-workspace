@@ -28,8 +28,11 @@ def handle_chat_payload(agent: Agent, payload: object) -> tuple[int, dict]:
     message = payload.get("message")
     if not isinstance(message, str) or not message.strip():
         return 400, {"error": "缺少 message 字段，或 message 为空"}
+    provider = payload.get("provider")
+    if provider is not None and not isinstance(provider, str):
+        return 400, {"error": "provider 字段必须是字符串"}
     try:
-        result = agent.handle_message(message)
+        result = agent.handle_message(message, provider=provider)
     except ValueError as exc:
         return 400, {"error": str(exc)}
     except Exception as exc:  # 兜底：给前端一个明确的错误，而不是断开连接
@@ -71,12 +74,21 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                 else:
                     self._send_json(500, {"error": "聊天页面文件缺失"})
             elif path == "/api/health":
+                count = agent.gateway.configured_count
                 self._send_json(200, {
                     "status": "ok",
                     "name": "信仰 Agent",
                     "version": __version__,
-                    "llm_configured": agent.llm.is_configured,
-                    "mode": "llm" if agent.llm.is_configured else "mock",
+                    "llm_configured": count > 0,
+                    "providers_configured": count,
+                    "mode": "gateway" if count > 0 else "mock",
+                })
+            elif path == "/api/providers":
+                self._send_json(200, {
+                    "providers": agent.gateway.status_list(),
+                    "configured_count": agent.gateway.configured_count,
+                    "order": agent.gateway.order,
+                    "default_selection": agent.gateway.default_selection,
                 })
             elif path == "/api/history":
                 self._send_json(200, {"messages": agent.memory.recent_messages()})

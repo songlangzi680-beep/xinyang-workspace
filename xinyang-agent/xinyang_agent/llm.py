@@ -1,12 +1,8 @@
 """LLM 适配层：OpenAI-compatible Chat Completions API。
 
-通过环境变量配置（见 config.py）：
-- XINYANG_LLM_API_KEY
-- XINYANG_LLM_BASE_URL（默认 https://api.openai.com/v1）
-- XINYANG_LLM_MODEL
-
-未配置 API key 时 is_configured 为 False，Agent 会改用本地 mock 回复，
-这样没有密钥也能把整套系统跑起来演示。
+v0.2 起多家免费模型由 providers.py 的 ModelGateway 统一调度，
+本模块只负责单次 OpenAI-compatible 调用（网关的传输层）。
+v0.1 的 XINYANG_LLM_* 自定义配置仍兼容，作为 custom provider 接入网关。
 """
 from __future__ import annotations
 
@@ -16,7 +12,12 @@ import urllib.request
 
 
 class LLMError(RuntimeError):
-    pass
+    """LLM 调用失败。status 为 HTTP 状态码（网络/超时等为 None），
+    网关据此判断是否冷却熔断（如 429 限流）。"""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 class LLMClient:
@@ -52,7 +53,9 @@ class LLMClient:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:500]
-            raise LLMError(f"LLM 接口返回 {exc.code}：{detail}") from exc
+            raise LLMError(
+                f"LLM 接口返回 {exc.code}：{detail}", status=exc.code
+            ) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise LLMError(f"无法连接 LLM 接口：{exc}") from exc
         except (ValueError, UnicodeDecodeError) as exc:

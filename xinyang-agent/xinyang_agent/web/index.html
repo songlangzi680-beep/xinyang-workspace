@@ -42,6 +42,13 @@
   .msg.agent { align-self: flex-start; background: #fff;
                border: 1px solid #e6e9f2; border-bottom-left-radius: 4px; }
   .msg .tool { display: block; margin-top: 6px; font-size: 12px; color: #98a0b8; }
+  .providerbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+                 padding: 0 20px 10px; font-size: 13px; color: #7a8199; }
+  .providerbar select {
+    border: 1px solid #d7ddef; background: #fff; color: #1f2430;
+    padding: 6px 10px; border-radius: 999px; font-size: 13px; outline: none;
+    max-width: 100%;
+  }
   .quick { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 12px; }
   .quick button {
     border: 1px solid #d7ddef; background: #fff; color: #3b5bdb;
@@ -75,6 +82,15 @@
 
   <div id="messages"></div>
 
+  <div class="providerbar">
+    <label for="providerSelect">🤖 免费大模型</label>
+    <select id="providerSelect">
+      <option value="auto">自动（免费模型自动切换）</option>
+      <option value="mock">本地演示（mock）</option>
+    </select>
+    <span id="providerHint">正在读取已配置的模型…</span>
+  </div>
+
   <div class="quick">
     <button data-text="现在几点">🕐 现在几点</button>
     <button data-text="我的笔记">📝 我的笔记</button>
@@ -92,15 +108,20 @@
 const messagesEl = document.getElementById('messages');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('send');
+const providerSelect = document.getElementById('providerSelect');
 
-function addMessage(role, text, tool) {
+function addMessage(role, text, tool, provider, model) {
   const div = document.createElement('div');
   div.className = 'msg ' + role;
   div.textContent = text;
-  if (tool) {
+  const tags = [];
+  if (tool) tags.push('已调用工具：' + tool);
+  if (provider && provider !== 'mock') tags.push('模型：' + provider + (model ? ' / ' + model : ''));
+  if (provider === 'mock') tags.push('本地演示模式');
+  if (tags.length) {
     const tag = document.createElement('span');
     tag.className = 'tool';
-    tag.textContent = '已调用工具：' + tool;
+    tag.textContent = tags.join(' · ');
     div.appendChild(tag);
   }
   messagesEl.appendChild(div);
@@ -119,14 +140,14 @@ async function send(text) {
     const resp = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ message: text })
+      body: JSON.stringify({ message: text, provider: providerSelect.value })
     });
     const data = await resp.json();
     pending.remove();
     if (!resp.ok) {
       addMessage('agent', '出错了：' + (data.error || resp.status));
     } else {
-      addMessage('agent', data.reply, data.tool);
+      addMessage('agent', data.reply, data.tool, data.provider, data.model);
     }
   } catch (err) {
     pending.remove();
@@ -156,15 +177,43 @@ async function checkHealth() {
     const resp = await fetch('/api/health');
     const data = await resp.json();
     document.getElementById('dot').classList.add('ok');
+    const count = data.providers_configured || 0;
     document.getElementById('statusText').textContent =
-      data.llm_configured ? '大模型已连接' : '本地演示模式';
+      count > 0 ? ('已配置 ' + count + ' 家免费模型') : '本地演示模式';
   } catch (e) {
     document.getElementById('statusText').textContent = '未连接';
   }
 }
 
+async function loadProviders() {
+  const hint = document.getElementById('providerHint');
+  try {
+    const resp = await fetch('/api/providers');
+    const data = await resp.json();
+    const configured = (data.providers || []).filter((p) => p.configured);
+    // 已配置的各家插到 mock 选项之前；未配置的不出现在下拉里
+    const mockOption = providerSelect.querySelector('option[value="mock"]');
+    configured.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + (p.model ? ' · ' + p.model : '') +
+        (p.tier === 'trial' ? '（试用额度）' : '（免费）');
+      providerSelect.insertBefore(opt, mockOption);
+    });
+    hint.textContent = configured.length > 0
+      ? ('已配置 ' + configured.length + ' 家，一家限流会自动切下一家')
+      : '还没配置免费模型 key，先用本地演示（见 docs/FREE_MODELS.md）';
+    if (data.default_selection && data.default_selection !== 'auto') {
+      providerSelect.value = data.default_selection;
+    }
+  } catch (e) {
+    hint.textContent = '模型列表读取失败';
+  }
+}
+
 addMessage('agent', '你好，lele，我是信仰 Agent ✨\n你可以让我记笔记、加待办、记住重要的事，或者先点下面的快捷按钮试试。');
 checkHealth();
+loadProviders();
 inputEl.focus();
 </script>
 </body>

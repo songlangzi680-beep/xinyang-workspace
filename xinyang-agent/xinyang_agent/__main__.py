@@ -3,22 +3,22 @@ from __future__ import annotations
 
 from .agent import Agent
 from .config import Config
-from .llm import LLMClient
 from .memory import Memory
+from .providers import ModelGateway
 from .server import create_server
 
 
 def main() -> None:
     config = Config.from_env()
     memory = Memory(config.db_path)
-    llm = LLMClient(
-        api_key=config.llm_api_key,
-        base_url=config.llm_base_url,
-        model=config.llm_model,
-    )
-    agent = Agent(memory=memory, llm=llm)
+    gateway = ModelGateway()  # 从环境变量读全部免费模型配置
+    agent = Agent(memory=memory, gateway=gateway)
     server = create_server(config.host, config.port, agent)
-    mode = f"大模型 {config.llm_model}" if llm.is_configured else "本地演示（mock）"
+    if gateway.is_configured:
+        names = "、".join(p.name for p in gateway.configured_providers())
+        mode = f"免费模型网关（已配置 {gateway.configured_count} 家：{names}）"
+    else:
+        mode = "本地演示（mock，尚未配置任何免费模型 key，见 docs/FREE_MODELS.md）"
     print(f"✨ 信仰 Agent 已启动：http://{config.host}:{config.port}")
     print(f"   模式：{mode}｜数据库：{config.db_path}")
     print("   按 Ctrl+C 停止")

@@ -7,6 +7,7 @@ import urllib.request
 from xinyang_agent.agent import Agent
 from xinyang_agent.llm import LLMClient
 from xinyang_agent.memory import Memory
+from xinyang_agent.providers import ModelGateway
 from xinyang_agent.server import create_server, handle_chat_payload
 
 
@@ -65,7 +66,10 @@ class HttpApiTest(unittest.TestCase):
         data = json.loads(body)
         self.assertEqual(data["status"], "ok")
         self.assertEqual(data["name"], "信仰 Agent")
+        self.assertEqual(data["version"], "0.2.0")
         self.assertFalse(data["llm_configured"])
+        self.assertEqual(data["providers_configured"], 0)
+        self.assertEqual(data["mode"], "mock")
 
     def test_index_page_is_chinese_chat(self):
         status, content_type, body = self._get("/")
@@ -87,6 +91,8 @@ class HttpApiTest(unittest.TestCase):
             data = json.loads(resp.read().decode("utf-8"))
         self.assertEqual(data["tool"], "save_note")
         self.assertIn("平安夜建了仓库", data["reply"])
+        self.assertIn("provider", data)
+        self.assertIn("model", data)
 
     def test_chat_bad_json_returns_400(self):
         request = urllib.request.Request(
@@ -98,6 +104,21 @@ class HttpApiTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(request, timeout=5)
         self.assertEqual(ctx.exception.code, 400)
+
+    def test_providers_endpoint_lists_free_models_without_keys(self):
+        status, content_type, body = self._get("/api/providers")
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertEqual(data["configured_count"], 0)
+        ids = [p["id"] for p in data["providers"]]
+        self.assertIn("bigmodel", ids)      # 国内真免费
+        self.assertIn("openrouter", ids)    # 国际真免费
+        self.assertIn("dashscope", ids)     # 试用额度
+        self.assertNotIn("deepseek", ids)   # 无免费 API，不接入
+        for provider in data["providers"]:
+            self.assertFalse(provider["configured"])
+            self.assertIn(provider["tier"], ("free", "trial"))
+            self.assertNotIn("api_key", provider)
 
     def test_unknown_path_404(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:

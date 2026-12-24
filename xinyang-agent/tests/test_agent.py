@@ -67,7 +67,7 @@ class AgentMockIntentTest(unittest.TestCase):
     def test_mock_conversation(self):
         result = self.agent.handle_message("你好")
         self.assertEqual(result["mode"], "mock")
-        self.assertIn("信仰 Agent", result["reply"])
+        self.assertIn("我是信仰", result["reply"])
 
         result = self.agent.handle_message("你能做什么")
         self.assertIn("记一下", result["reply"])

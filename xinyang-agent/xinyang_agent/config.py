@@ -16,6 +16,9 @@ class Config:
     llm_api_key: str = ""
     llm_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4o-mini"
+    # v0.2 多免费模型网关：默认选择与顺序（细节见 providers.py）
+    provider: str = "auto"
+    provider_order: str = ""
 
     @property
     def llm_configured(self) -> bool:
@@ -44,4 +47,8 @@ class Config:
             ),
             llm_model=os.environ.get("XINYANG_LLM_MODEL", "gpt-4o-mini").strip()
             or "gpt-4o-mini",
+            provider=(
+                os.environ.get("XINYANG_PROVIDER", "auto").strip().lower() or "auto"
+            ),
+            provider_order=os.environ.get("XINYANG_PROVIDER_ORDER", "").strip(),
         )

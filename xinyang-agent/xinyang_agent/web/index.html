@@ -13,12 +13,12 @@
     color: #1f2430;
   }
   .app {
-    width: 100%; max-width: 760px; background: #f7f8fc; border-radius: 20px;
-    display: flex; flex-direction: column; overflow: hidden;
+    width: 100%; max-width: 780px; background: #f7f8fc; border-radius: 20px;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
     box-shadow: 0 24px 60px rgba(0,0,0,.35); height: calc(100vh - 32px);
   }
   header {
-    padding: 20px 24px 14px; background: #fff; border-bottom: 1px solid #e6e9f2;
+    padding: 16px 20px 12px; background: #fff; border-bottom: 1px solid #e6e9f2;
     display: flex; align-items: center; gap: 14px;
   }
   .avatar {
@@ -32,6 +32,20 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
          background: #c3c9d9; margin-right: 5px; }
   .dot.ok { background: #2fbf71; }
+  #settingsBtn {
+    border: 1px solid #d7ddef; background: #fff; color: #3b5bdb; flex: none;
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  #settingsBtn:hover { background: #edf1fd; }
+  #banner {
+    display: none; margin: 12px 16px 0; padding: 12px 16px; border-radius: 14px;
+    background: #fff7e0; border: 1px solid #f0d48a; font-size: 14px; line-height: 1.6;
+  }
+  #banner a { color: #3b5bdb; font-weight: 600; }
+  #banner button {
+    border: none; background: #3b5bdb; color: #fff; padding: 6px 14px;
+    border-radius: 999px; font-size: 13px; cursor: pointer; margin-left: 8px;
+  }
   #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex;
               flex-direction: column; gap: 12px; }
   .msg { max-width: 82%; padding: 11px 15px; border-radius: 16px;
@@ -42,13 +56,41 @@
   .msg.agent { align-self: flex-start; background: #fff;
                border: 1px solid #e6e9f2; border-bottom-left-radius: 4px; }
   .msg .tool { display: block; margin-top: 6px; font-size: 12px; color: #98a0b8; }
-  .providerbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-                 padding: 0 20px 10px; font-size: 13px; color: #7a8199; }
-  .providerbar select {
-    border: 1px solid #d7ddef; background: #fff; color: #1f2430;
-    padding: 6px 10px; border-radius: 999px; font-size: 13px; outline: none;
-    max-width: 100%;
+  .msg .fallback { display: block; margin-top: 4px; font-size: 12px; color: #b7791f; }
+  .modelbar { padding: 0 20px 10px; position: relative; }
+  #modelBtn {
+    width: 100%; text-align: left; border: 1px solid #d7ddef; background: #fff;
+    color: #1f2430; padding: 10px 14px; border-radius: 12px; font-size: 14px;
+    cursor: pointer; display: flex; justify-content: space-between; gap: 8px;
   }
+  #modelBtn .hint { color: #98a0b8; font-size: 12px; flex: none; }
+  #modelPanel {
+    display: none; position: absolute; left: 20px; right: 20px; bottom: 52px;
+    background: #fff; border: 1px solid #d7ddef; border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(27,35,64,.25); z-index: 30; overflow: hidden;
+  }
+  #modelPanel.open { display: block; }
+  #modelSearch {
+    width: 100%; border: none; border-bottom: 1px solid #e6e9f2; outline: none;
+    padding: 12px 14px; font-size: 14px; font-family: inherit;
+  }
+  #modelList { max-height: 46vh; overflow-y: auto; padding: 6px; }
+  .group-title { font-size: 12px; color: #98a0b8; padding: 10px 10px 4px; font-weight: 700; }
+  .provider-title { font-size: 13px; padding: 8px 10px 2px; font-weight: 600; }
+  .provider-title .quota { color: #98a0b8; font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .model-row {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    border: none; background: none; padding: 8px 10px 8px 22px; border-radius: 8px;
+    font-size: 14px; cursor: pointer; color: #1f2430; font-family: inherit;
+  }
+  .model-row:hover { background: #edf1fd; }
+  .model-row.selected { background: #dbe4fd; font-weight: 600; }
+  .model-row.unconfigured { color: #aab1c5; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; flex: none; }
+  .badge.free { background: #e2f6ec; color: #178a50; }
+  .badge.trial { background: #fff1d6; color: #9a6a12; }
+  .badge.off { background: #eef0f6; color: #98a0b8; }
+  .badge.on { background: #dbe4fd; color: #3b5bdb; }
   .quick { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 12px; }
   .quick button {
     border: 1px solid #d7ddef; background: #fff; color: #3b5bdb;
@@ -67,6 +109,46 @@
     border-radius: 12px; font-size: 15px; cursor: pointer;
   }
   #send:disabled { opacity: .55; cursor: default; }
+  /* 设置面板 */
+  #settingsOverlay {
+    display: none; position: absolute; inset: 0; background: rgba(27,35,64,.45);
+    z-index: 40;
+  }
+  #settingsOverlay.open { display: block; }
+  #settingsPanel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(460px, 94%);
+    background: #f7f8fc; overflow-y: auto; padding: 18px;
+    box-shadow: -18px 0 44px rgba(27,35,64,.3);
+  }
+  #settingsPanel h2 { font-size: 18px; margin-bottom: 6px; }
+  #settingsPanel .sub { font-size: 13px; color: #7a8199; line-height: 1.6; margin-bottom: 14px; }
+  .card {
+    background: #fff; border: 1px solid #e6e9f2; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .card h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .quota { font-size: 13px; color: #4a5169; margin-top: 6px; line-height: 1.55; }
+  .card .notes { font-size: 12px; color: #98a0b8; margin-top: 4px; line-height: 1.55; }
+  .card label { display: block; font-size: 12px; color: #7a8199; margin: 10px 0 4px; }
+  .card input, .card textarea {
+    width: 100%; border: 1px solid #d7ddef; border-radius: 10px; padding: 9px 11px;
+    font-size: 14px; outline: none; font-family: inherit; background: #fff;
+  }
+  .card input:focus, .card textarea:focus { border-color: #3b5bdb; }
+  .card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .btn {
+    border: 1px solid #d7ddef; background: #fff; color: #3b5bdb;
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    text-decoration: none; display: inline-block;
+  }
+  .btn.primary { background: #3b5bdb; color: #fff; border-color: #3b5bdb; }
+  .btn.danger { color: #c92a2a; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .feedback { font-size: 13px; margin-top: 8px; line-height: 1.55; }
+  .feedback.ok { color: #178a50; }
+  .feedback.err { color: #c92a2a; }
+  #closeSettings { float: right; }
+  .group-head { font-size: 13px; font-weight: 700; color: #7a8199; margin: 16px 2px 8px; }
 </style>
 </head>
 <body>
@@ -74,21 +156,26 @@
   <header>
     <div class="avatar">✨</div>
     <div>
-      <h1>信仰 Agent</h1>
-      <p>lele 的个人智能体 · 愿每一次记录，都有光</p>
+      <h1 id="personaName">信仰</h1>
+      <p id="personaSub">lele 的个人智能体 · 愿每一次记录，都有光</p>
     </div>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">连接中…</span></div>
+    <button id="settingsBtn" type="button">⚙️ 设置</button>
   </header>
+
+  <div id="banner"></div>
 
   <div id="messages"></div>
 
-  <div class="providerbar">
-    <label for="providerSelect">🤖 免费大模型</label>
-    <select id="providerSelect">
-      <option value="auto">自动（免费模型自动切换）</option>
-      <option value="mock">本地演示（mock）</option>
-    </select>
-    <span id="providerHint">正在读取已配置的模型…</span>
+  <div class="modelbar">
+    <button id="modelBtn" type="button">
+      <span id="modelBtnText">🤖 自动选择（免费优先，自动切换）</span>
+      <span class="hint" id="modelBtnHint">点开看全部免费模型 ▾</span>
+    </button>
+    <div id="modelPanel">
+      <input id="modelSearch" type="search" placeholder="🔍 搜索模型或服务商，如 glm、qwen、groq…">
+      <div id="modelList"></div>
+    </div>
   </div>
 
   <div class="quick">
@@ -102,27 +189,58 @@
     <textarea id="input" rows="1" placeholder="和信仰说点什么…例如：记一下：明天去看日出"></textarea>
     <button id="send" type="submit">发送</button>
   </form>
+
+  <div id="settingsOverlay">
+    <div id="settingsPanel">
+      <button class="btn" id="closeSettings" type="button">关闭 ✕</button>
+      <h2>⚙️ 设置</h2>
+      <p class="sub">免费大模型都已接入：去官网免费领 Key，粘贴进来保存，就能聊。
+      Key 只保存在你自己电脑的 <code>data/config.json</code> 里，接口不会回传明文；
+      环境变量里的 Key 优先。⚠️ 仅本地使用，不要把这个服务暴露到公网。</p>
+      <div id="settingsBody">正在读取…</div>
+    </div>
+  </div>
 </div>
 
 <script>
 const messagesEl = document.getElementById('messages');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('send');
-const providerSelect = document.getElementById('providerSelect');
+const modelBtn = document.getElementById('modelBtn');
+const modelPanel = document.getElementById('modelPanel');
+const modelList = document.getElementById('modelList');
+const modelSearch = document.getElementById('modelSearch');
+const bannerEl = document.getElementById('banner');
 
-function addMessage(role, text, tool, provider, model) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + role;
-  div.textContent = text;
-  const tags = [];
-  if (tool) tags.push('已调用工具：' + tool);
-  if (provider && provider !== 'mock') tags.push('模型：' + provider + (model ? ' / ' + model : ''));
-  if (provider === 'mock') tags.push('本地演示模式');
-  if (tags.length) {
-    const tag = document.createElement('span');
-    tag.className = 'tool';
-    tag.textContent = tags.join(' · ');
-    div.appendChild(tag);
+let providers = [];          // /api/providers 的 providers
+let groups = ['国内免费', '国际免费', '试用额度'];
+let persona = { name: '信仰', owner: 'lele', style: '' };
+let selection = { provider: 'auto', model: null, label: '🤖 自动选择（免费优先，自动切换）' };
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function addMessage(role, text, data) {
+  const div = el('div', 'msg ' + role, text);
+  if (data) {
+    const tags = [];
+    if (data.tool) tags.push('已调用工具：' + data.tool);
+    if (data.provider && data.provider !== 'mock') {
+      tags.push('模型：' + (data.provider_name || data.provider) +
+        (data.model ? ' / ' + data.model : ''));
+    }
+    if (data.provider === 'mock') tags.push('本地演示模式');
+    if (tags.length) div.appendChild(el('span', 'tool', tags.join(' · ')));
+    if (data.fallback && data.attempts && data.attempts.length) {
+      const tried = data.attempts.map((a) => a.provider_name || a.provider).join('、');
+      const target = data.provider_name || data.provider;
+      div.appendChild(el('span', 'fallback',
+        '🔀 已自动切换到 ' + target + '（前面试过：' + tried + '）'));
+    }
   }
   messagesEl.appendChild(div);
   messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -135,20 +253,21 @@ async function send(text) {
   addMessage('user', text);
   inputEl.value = '';
   sendBtn.disabled = true;
-  const pending = addMessage('agent', '思考中…');
+  const pending = addMessage('agent', persona.name + ' 思考中…');
   try {
     const resp = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ message: text, provider: providerSelect.value })
+      body: JSON.stringify({
+        message: text,
+        provider: selection.provider,
+        model: selection.model || undefined
+      })
     });
     const data = await resp.json();
     pending.remove();
-    if (!resp.ok) {
-      addMessage('agent', '出错了：' + (data.error || resp.status));
-    } else {
-      addMessage('agent', data.reply, data.tool, data.provider, data.model);
-    }
+    if (!resp.ok) addMessage('agent', '出错了：' + (data.error || resp.status));
+    else addMessage('agent', data.reply, data);
   } catch (err) {
     pending.remove();
     addMessage('agent', '网络出错了，请确认服务还在运行。');
@@ -172,47 +291,365 @@ document.querySelectorAll('.quick button').forEach((btn) => {
   btn.addEventListener('click', () => send(btn.dataset.text));
 });
 
-async function checkHealth() {
+/* ---------- 模型目录选择器 ---------- */
+function setSelection(provider, model, label) {
+  selection = { provider, model, label };
+  document.getElementById('modelBtnText').textContent = label;
+  modelPanel.classList.remove('open');
+  renderModelList(modelSearch.value);
+}
+
+function modelRow(provider, model, label, badgeText, badgeClass, configured) {
+  const row = el('button', 'model-row' + (configured ? '' : ' unconfigured'));
+  row.type = 'button';
+  const selected = selection.provider === provider && (selection.model || null) === (model || null);
+  if (selected) row.classList.add('selected');
+  row.appendChild(el('span', null, label));
+  if (badgeText) row.appendChild(el('span', 'badge ' + badgeClass, badgeText));
+  row.addEventListener('click', () => {
+    if (!configured && provider !== 'auto' && provider !== 'mock') {
+      // 未配置：不装作能用，直接带用户去设置里粘贴 Key
+      modelPanel.classList.remove('open');
+      openSettings(provider);
+      return;
+    }
+    setSelection(provider, model,
+      provider === 'auto' ? '🤖 自动选择（免费优先，自动切换）'
+      : provider === 'mock' ? '🏠 本地演示（mock）'
+      : '🤖 ' + label);
+  });
+  return row;
+}
+
+function renderModelList(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  modelList.replaceChildren();
+  modelList.appendChild(modelRow('auto', null,
+    '🤖 自动选择（免费优先，自动切换）', '推荐', 'on', true));
+  modelList.appendChild(modelRow('mock', null, '🏠 本地演示（mock，不用 Key）', '', '', true));
+  groups.forEach((group) => {
+    const inGroup = providers.filter((p) => p.group === group);
+    let groupNode = null;
+    inGroup.forEach((p) => {
+      const models = (p.models && p.models.length) ? p.models
+        : (p.model ? [p.model] : []);
+      const matched = models.filter((m) =>
+        !q || m.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) ||
+        p.id.includes(q));
+      const showPlaceholder = !models.length && (!q || p.name.toLowerCase().includes(q));
+      if (!matched.length && !showPlaceholder) return;
+      if (!groupNode) {
+        groupNode = el('div', 'group-title', group);
+        modelList.appendChild(groupNode);
+      }
+      const title = el('div', 'provider-title');
+      title.appendChild(el('span', null, p.name));
+      title.appendChild(el('span', 'quota', p.free_quota || ''));
+      modelList.appendChild(title);
+      if (showPlaceholder) {
+        modelList.appendChild(modelRow(p.id, null,
+          '（在设置里填模型 ID）', p.configured ? '已配置' : '未配置',
+          p.configured ? 'on' : 'off', p.configured));
+      }
+      matched.forEach((m) => {
+        const badge = !p.configured ? '未配置'
+          : (p.tier === 'trial' ? '试用额度' : '免费');
+        const badgeClass = !p.configured ? 'off' : (p.tier === 'trial' ? 'trial' : 'free');
+        modelList.appendChild(modelRow(p.id, m, m, badge, badgeClass, p.configured));
+      });
+    });
+  });
+  if (modelList.children.length <= 2 && q) {
+    modelList.appendChild(el('div', 'group-title', '没有匹配的模型，换个关键词试试'));
+  }
+}
+
+modelBtn.addEventListener('click', () => {
+  modelPanel.classList.toggle('open');
+  if (modelPanel.classList.contains('open')) modelSearch.focus();
+});
+modelSearch.addEventListener('input', () => renderModelList(modelSearch.value));
+document.addEventListener('click', (e) => {
+  if (!modelPanel.contains(e.target) && !modelBtn.contains(e.target)) {
+    modelPanel.classList.remove('open');
+  }
+});
+
+/* ---------- 状态 / 横幅 / 人设 ---------- */
+function applyPersona() {
+  document.getElementById('personaName').textContent = persona.name;
+  document.getElementById('personaSub').textContent =
+    persona.owner + ' 的个人智能体 · 愿每一次记录，都有光';
+  document.title = persona.name + ' Agent · ' + persona.owner + ' 的个人智能体';
+  inputEl.placeholder = '和' + persona.name + '说点什么…例如：记一下：明天去看日出';
+}
+
+function applyStatus(data) {
+  const count = data.configured_count || 0;
+  const totalModels = data.total_models || 0;
+  document.getElementById('dot').classList.add('ok');
+  document.getElementById('statusText').textContent =
+    persona.name + ' · 自动选择免费模型 · 已配置 ' + count + '/14 家' +
+    (totalModels ? ' · 共 ' + totalModels + ' 个模型' : '');
+  document.getElementById('modelBtnHint').textContent =
+    '已配置 ' + count + ' 家 · 点开看全部免费模型 ▾';
+  if (count === 0) {
+    bannerEl.replaceChildren();
+    bannerEl.appendChild(el('span', null,
+      '👋 还没配置免费大模型。点「⚙️ 设置」，免费领一个智谱 Key 粘贴进来就能聊：'));
+    const link = el('a', null, '去智谱免费申请 Key');
+    link.href = 'https://open.bigmodel.cn';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    bannerEl.appendChild(link);
+    const btn = el('button', null, '打开设置粘贴 Key');
+    btn.type = 'button';
+    btn.addEventListener('click', () => openSettings('bigmodel'));
+    bannerEl.appendChild(btn);
+    bannerEl.style.display = 'block';
+  } else {
+    bannerEl.style.display = 'none';
+  }
+}
+
+async function loadProviders() {
   try {
-    const resp = await fetch('/api/health');
+    const resp = await fetch('/api/providers');
     const data = await resp.json();
-    document.getElementById('dot').classList.add('ok');
-    const count = data.providers_configured || 0;
-    document.getElementById('statusText').textContent =
-      count > 0 ? ('已配置 ' + count + ' 家免费模型') : '本地演示模式';
+    providers = data.providers || [];
+    groups = data.groups || groups;
+    if (data.persona) persona = data.persona;
+    applyPersona();
+    applyStatus(data);
+    renderModelList('');
   } catch (e) {
     document.getElementById('statusText').textContent = '未连接';
   }
 }
 
-async function loadProviders() {
-  const hint = document.getElementById('providerHint');
+/* ---------- 设置面板 ---------- */
+const overlay = document.getElementById('settingsOverlay');
+const settingsBody = document.getElementById('settingsBody');
+document.getElementById('settingsBtn').addEventListener('click', () => openSettings());
+document.getElementById('closeSettings').addEventListener('click', closeSettings);
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSettings(); });
+
+function closeSettings() { overlay.classList.remove('open'); }
+
+async function openSettings(focusProvider) {
+  overlay.classList.add('open');
+  settingsBody.replaceChildren(el('p', 'sub', '正在读取设置…'));
   try {
-    const resp = await fetch('/api/providers');
+    const resp = await fetch('/api/settings/providers');
     const data = await resp.json();
-    const configured = (data.providers || []).filter((p) => p.configured);
-    // 已配置的各家插到 mock 选项之前；未配置的不出现在下拉里
-    const mockOption = providerSelect.querySelector('option[value="mock"]');
-    configured.forEach((p) => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name + (p.model ? ' · ' + p.model : '') +
-        (p.tier === 'trial' ? '（试用额度）' : '（免费）');
-      providerSelect.insertBefore(opt, mockOption);
-    });
-    hint.textContent = configured.length > 0
-      ? ('已配置 ' + configured.length + ' 家，一家限流会自动切下一家')
-      : '还没配置免费模型 key，先用本地演示（见 docs/FREE_MODELS.md）';
-    if (data.default_selection && data.default_selection !== 'auto') {
-      providerSelect.value = data.default_selection;
+    if (!resp.ok) throw new Error(data.error || resp.status);
+    if (data.persona) persona = data.persona;
+    renderSettings(data.providers || []);
+    if (focusProvider) {
+      const card = document.getElementById('card-' + focusProvider);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = card.querySelector('input[type="password"]');
+        if (input) input.focus();
+      }
     }
   } catch (e) {
-    hint.textContent = '模型列表读取失败';
+    settingsBody.replaceChildren(el('p', 'feedback err', '设置读取失败：' + e.message));
   }
 }
 
-addMessage('agent', '你好，lele，我是信仰 Agent ✨\n你可以让我记笔记、加待办、记住重要的事，或者先点下面的快捷按钮试试。');
-checkHealth();
+function feedback(card, text, ok) {
+  let node = card.querySelector('.feedback');
+  if (!node) {
+    node = el('p', 'feedback');
+    card.appendChild(node);
+  }
+  node.className = 'feedback ' + (ok ? 'ok' : 'err');
+  node.textContent = text;
+}
+
+async function postJson(url, payload) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || ('请求失败 ' + resp.status));
+  return data;
+}
+
+function personaCard() {
+  const card = el('div', 'card');
+  card.appendChild(el('h3', null, '✨ ' + persona.name + ' 人设'));
+  card.appendChild(el('p', 'quota',
+    '这是把' + persona.name + '的人设、记忆方式和工作习惯写进这个系统；' +
+    '模型大脑来自下面的免费大模型网关。改完保存立即生效。'));
+  const nameLabel = el('label', null, '名字');
+  const nameInput = el('input'); nameInput.value = persona.name || '';
+  const ownerLabel = el('label', null, '主人');
+  const ownerInput = el('input'); ownerInput.value = persona.owner || '';
+  const styleLabel = el('label', null, '说话风格');
+  const styleInput = el('textarea'); styleInput.rows = 3;
+  styleInput.value = persona.style || '';
+  card.append(nameLabel, nameInput, ownerLabel, ownerInput, styleLabel, styleInput);
+  const actions = el('div', 'actions');
+  const save = el('button', 'btn primary', '保存人设');
+  save.type = 'button';
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      const data = await postJson('/api/settings/persona', {
+        name: nameInput.value, owner: ownerInput.value, style: styleInput.value
+      });
+      persona = data.persona;
+      applyPersona();
+      feedback(card, '✅ 人设已保存，立即生效。', true);
+      loadProviders();
+    } catch (e) {
+      feedback(card, '保存失败：' + e.message, false);
+    } finally { save.disabled = false; }
+  });
+  actions.appendChild(save);
+  card.appendChild(actions);
+  return card;
+}
+
+function providerCard(p) {
+  const card = el('div', 'card');
+  card.id = 'card-' + p.id;
+  const title = el('h3');
+  title.appendChild(el('span', null, p.name));
+  title.appendChild(el('span', 'badge ' + (p.tier === 'trial' ? 'trial' : 'free'),
+    p.tier === 'trial' ? '试用额度' : '免费'));
+  if (p.configured) {
+    title.appendChild(el('span', 'badge on',
+      '已配置' + (p.key_source === 'env' ? '（环境变量）'
+        : p.key_source === 'file' ? '（网页保存）' : '')));
+  } else {
+    title.appendChild(el('span', 'badge off', '未配置'));
+  }
+  card.appendChild(title);
+  card.appendChild(el('p', 'quota', '🆓 ' + (p.free_quota || '')));
+  if (p.models && p.models.length) {
+    card.appendChild(el('p', 'notes', '模型：' + p.models.join('、')));
+  }
+  if (p.notes) card.appendChild(el('p', 'notes', p.notes));
+  if (p.key_source === 'env') {
+    card.appendChild(el('p', 'notes',
+      '当前用的是环境变量 ' + p.api_key_env + '（优先于网页保存，网页改动不会覆盖它）。'));
+  }
+
+  const keyLabel = el('label', null, 'API Key（' + p.api_key_env + '）');
+  const keyInput = el('input');
+  keyInput.type = 'password';
+  keyInput.autocomplete = 'off';
+  keyInput.placeholder = p.configured ? '已配置，粘贴新 Key 可替换' : '把免费领到的 Key 粘贴到这里';
+  card.append(keyLabel, keyInput);
+
+  const extraInputs = {};
+  (p.extra_env || []).forEach((name) => {
+    card.appendChild(el('label', null, name + '（必填）'));
+    const input = el('input');
+    input.autocomplete = 'off';
+    input.placeholder = '粘贴 ' + name;
+    extraInputs[name] = input;
+    card.appendChild(input);
+  });
+
+  card.appendChild(el('label', null,
+    p.needs_model ? '模型 ID（必填，在官网控制台选好后填）' : '模型（可选，留空用默认 ' + (p.default_model || '') + '）'));
+  const modelInput = el('input');
+  modelInput.autocomplete = 'off';
+  modelInput.placeholder = p.needs_model ? '例如控制台给的模型 ID' : (p.model || p.default_model || '');
+  card.appendChild(modelInput);
+
+  const actions = el('div', 'actions');
+  if (p.signup_url) {
+    const link = el('a', 'btn', '去免费申请 Key ↗');
+    link.href = p.signup_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.appendChild(link);
+  }
+  const save = el('button', 'btn primary', '保存');
+  save.type = 'button';
+  save.addEventListener('click', async () => {
+    if (!keyInput.value.trim()) {
+      feedback(card, '先把 Key 粘贴进来再保存。', false);
+      keyInput.focus();
+      return;
+    }
+    save.disabled = true;
+    try {
+      const extra = {};
+      Object.keys(extraInputs).forEach((name) => { extra[name] = extraInputs[name].value; });
+      const data = await postJson('/api/settings/key', {
+        provider: p.id, key: keyInput.value, extra,
+        model: modelInput.value || undefined
+      });
+      keyInput.value = '';
+      feedback(card, data.provider.configured
+        ? '✅ 已保存并生效，现在就能用 ' + p.name + ' 聊天了。'
+        : '已保存，但还差必填项（看上面的说明）。', data.provider.configured);
+      loadProviders();
+    } catch (e) {
+      feedback(card, '保存失败：' + e.message, false);
+    } finally { save.disabled = false; }
+  });
+  actions.appendChild(save);
+
+  const test = el('button', 'btn', '测试连接');
+  test.type = 'button';
+  test.addEventListener('click', async () => {
+    test.disabled = true;
+    feedback(card, '正在测试…（会发一个最小请求）', true);
+    try {
+      const data = await postJson('/api/settings/test', {
+        provider: p.id, model: modelInput.value || undefined
+      });
+      feedback(card, data.ok
+        ? '✅ 连接成功（' + (data.model || '') + '）：' + (data.reply || 'OK')
+        : '❌ 连接失败：' + (data.error || '未知原因'), data.ok);
+    } catch (e) {
+      feedback(card, '测试失败：' + e.message, false);
+    } finally { test.disabled = false; }
+  });
+  actions.appendChild(test);
+
+  if (p.has_file_key) {
+    const clear = el('button', 'btn danger', '清除已保存 Key');
+    clear.type = 'button';
+    clear.addEventListener('click', async () => {
+      clear.disabled = true;
+      try {
+        await postJson('/api/settings/clear', { provider: p.id });
+        feedback(card, '已清除网页保存的 Key。', true);
+        loadProviders();
+        openSettings(p.id);
+      } catch (e) {
+        feedback(card, '清除失败：' + e.message, false);
+        clear.disabled = false;
+      }
+    });
+    actions.appendChild(clear);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+function renderSettings(list) {
+  settingsBody.replaceChildren();
+  settingsBody.appendChild(personaCard());
+  groups.forEach((group) => {
+    const inGroup = list.filter((p) => p.group === group);
+    if (!inGroup.length) return;
+    settingsBody.appendChild(el('div', 'group-head', group));
+    inGroup.forEach((p) => settingsBody.appendChild(providerCard(p)));
+  });
+}
+
+addMessage('agent', '你好，lele，我是信仰 ✨\n下面能看到全部已接入的免费大模型；还没配 Key 的话，点右上角「⚙️ 设置」免费领一个智谱 Key 粘贴进来就能真聊天。');
 loadProviders();
 inputEl.focus();
 </script>

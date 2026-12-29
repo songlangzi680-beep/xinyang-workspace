@@ -1,6 +1,6 @@
 # 信仰 Agent 架构文档
 
-本文档说明 v0.2 的模块划分、数据流、记忆与工具设计，
+本文档说明 v0.3 的模块划分、数据流、记忆与工具设计，
 以及后续接入邮箱 / 日历 / 定时任务的扩展点。
 
 ## 设计原则
@@ -8,7 +8,10 @@
 1. **零第三方依赖起步**：只用 Python 标准库，先把骨架跑通，再按需引入框架。
 2. **模块边界清晰**：Web、Agent、工具、记忆、LLM 互不纠缠，每层可单独测试和替换。
 3. **没有密钥也能演示**：LLM 未配置时降级为本地 mock，工具意图照常工作。
-4. **数据在自己手里**：记忆存本地 SQLite，密钥只走环境变量。
+4. **数据在自己手里**：记忆存本地 SQLite，密钥只存本机
+   （`data/config.json` 0600 或环境变量，环境变量优先）。
+6. **信仰人设一等公民**：人设/记忆/工作习惯写进系统并注入每次调用；
+   模型大脑来自免费网关——Muse 本体无可嵌入 API，不做本体复制。
 5. **外部动作先确认**（规划中）：发消息、删数据等不可逆操作，执行前必须经用户确认。
 
 ## 模块一览
@@ -17,11 +20,13 @@
 | --- | --- | --- |
 | 配置 | `xinyang_agent/config.py` | 从环境变量读 host/port/数据库路径/网关选择 |
 | Web 服务 | `xinyang_agent/server.py` | HTTP 路由、JSON 编解码、错误返回、静态聊天页 |
-| 聊天页 | `xinyang_agent/web/index.html` | 单页中文聊天界面（原生 HTML/CSS/JS） |
+| 聊天页 | `xinyang_agent/web/index.html` | 聚合前台：信仰头像/状态、分组模型目录+搜索、设置面板（一键配置+人设编辑） |
 | Agent 核心 | `xinyang_agent/agent.py` | 意图识别、工具分发、组装 LLM 上下文、mock 回复 |
 | 工具 | `xinyang_agent/tools.py` | 工具注册表 + 内置工具（时间/笔记/待办） |
 | 记忆 | `xinyang_agent/memory.py` | SQLite：对话、长期记忆、笔记、待办 |
-| 免费模型网关 | `xinyang_agent/providers.py` | provider 注册表、顺序/fallback、429 冷却熔断、状态查询 |
+| 免费模型网关 | `xinyang_agent/providers.py` | provider 注册表+模型目录、顺序/fallback、429 冷却熔断、状态/设置/测连通 |
+| 信仰人设 | `xinyang_agent/persona.py` | 名字/主人/风格/行为准则，生成系统提示词注入每次调用 |
+| 本地设置存储 | `xinyang_agent/settings.py` | 网页粘贴的 Key 与人设存 `data/config.json`（0600，不回传明文） |
 | LLM 传输层 | `xinyang_agent/llm.py` | 单次 OpenAI-compatible Chat Completions 调用与错误处理（带 HTTP 状态码） |
 | 入口 | `app.py` / `xinyang_agent/__main__.py` | 组装各模块并启动服务 |
 
@@ -47,7 +52,8 @@ Agent.handle_message()
       ├─ 3. 助手回复写入 messages 表
       └─ 4. 返回 {"reply": ..., "tool": 工具名或 null, "mode": "tool|llm|mock",
                   "provider": 实际使用的 provider id 或 "mock"/null,
-                  "model": 实际使用的模型名或 null}
+                  "provider_name": 展示名, "model": 实际模型名或 null,
+                  "attempts": 自动切换时失败过的尝试, "fallback": 是否切换过}
 ```
 
 ## 记忆设计
@@ -89,18 +95,20 @@ Agent 目前用规则意图匹配工具；后续计划改为 LLM function callin
   未来统一走「确认卡」流程；
 - 每个新工具都要补测试。
 
-## 免费大模型网关（v0.2）
+## 免费大模型网关与聚合前台（v0.3）
 
-`providers.py` 是 v0.2 的核心：一个只收**免费/试用**服务的注册表 +
-自动 fallback 网关。完整清单、额度与申请入口见
+`providers.py` 是核心：一个只收**免费/试用**服务的注册表（每家带
+免费模型目录，共 29 个模型）+ 自动 fallback 网关。完整清单、额度与申请入口见
 [FREE_MODELS.md](FREE_MODELS.md)（核查于 2026-12-24，以官网为准）。
 
 ### 注册表
 
 每个 `Provider` 记录：id、名称、地区（CN/INTL）、类型
-（`free` 真免费 / `trial` 试用额度）、OpenAI-compatible `base_url`、
+（`free` 真免费 / `trial` 试用额度）、前台分组（国内免费/国际免费/
+试用额度）、免费模型目录 `models`、OpenAI-compatible `base_url`、
 key 的环境变量名、默认模型与模型覆盖变量、免费额度说明、申请链接、备注
-（如 Gemini 的地区限制、百炼的防扣费提醒）。没有免费 API 的厂商
+（如 Gemini 的地区限制、百炼的防扣费提醒）。模型名单核查于
+2026-12-24、经常轮换，以官网为准。没有免费 API 的厂商
 （DeepSeek、OpenAI、Anthropic 等）明确不进注册表，名单记在
 `EXCLUDED_PROVIDERS` 与 FREE_MODELS.md。
 
@@ -120,14 +128,25 @@ Cohere → NVIDIA → Gemini）→ **试用额度**（百炼 → 火山方舟 �
   auto 模式期间跳过它，用户点名指定时仍可试；
 - 全部失败或一家未配置时抛 `GatewayError`（带每次尝试明细），
   Agent 降级本地 mock 并向用户说明，不假装回复成功；
-- `/api/providers` 返回每家配置状态与额度说明，**绝不返回 key**；
-  `/api/chat` 响应带实际使用的 `provider` / `model`；
+- `/api/providers` 返回每家状态、分组模型目录与人设，**绝不返回 key**；
+  `/api/chat` 可带 `provider`+`model` 点选具体模型，响应带实际
+  `provider` / `model` 与 `attempts` / `fallback`，前台据此显示
+  「已自动切换到 X」；
+- 网页一键配置：设置面板粘贴 Key → `POST /api/settings/key` →
+  `settings.py` 存本机 `data/config.json`（0600、原子写、`.gitignore`
+  忽略）；网关有效配置 = 文件打底 + 环境变量优先覆盖，现读现生效；
+  `POST /api/settings/test` 发最小请求测连通性并回报原因（抹掉 key）；
+  设置接口只允许 loopback 本机访问；
 - v0.1 的 `XINYANG_LLM_*` 作为 `custom` provider 兼容保留
   （不在免费注册表内，费用自理），未显式排序时排最前。
 
-人设在 `agent.py` 的 `SYSTEM_PROMPT`：以「信仰」身份、温暖中文
-个人智能体风格回复并结合长期记忆。这是原创近似体验，
-不是任何现有智能体本体的复制。
+人设在 `persona.py`：名字信仰、主人 lele、温暖直接的中文风格与
+行为准则（先做事再汇报、记住重要信息、主动跟进、简洁不啰嗦），
+`build_system_prompt()` 结合长期记忆生成系统提示词、注入每次调用；
+前台设置可改名字/主人/风格，存本地配置、保存立即生效，前台头部
+显示「信仰 · 自动选择免费模型」状态。这是把信仰的人设、记忆方式、
+工作习惯写进原创系统、模型大脑来自免费网关的近似体验；
+Muse 本体没有可供嵌入的 API，不能原样搬进来，不做本体复制。
 
 后续可扩展：流式输出（SSE）、LLM function calling、用量/额度统计、
 按任务类型路由不同模型、冷却状态持久化。
@@ -179,6 +198,9 @@ Cohere → NVIDIA → Gemini）→ **试用额度**（百炼 → 火山方舟 �
 - `test_agent.py`：mock 意图处理、假 LLM 分支、LLM 故障降级；
 - `test_providers.py`：注册表分类与顺序、假传输层 fallback/熔断、
   无 key 降级、指定 provider、状态不泄露 key、人设与记忆注入；
+- `test_v03.py`：模型目录分组/总数、设置保存/清除/0600/不泄露 key、
+  env 优先、指定模型聊天、fallback 信息、测连通假传输、
+  persona 注入与人设保存/读取/立即生效；
 - `test_api.py`：payload 逻辑 + 真实 HTTP 服务的 health/providers/chat/错误码。
 
 运行：`python3 -m unittest discover -s tests -v`

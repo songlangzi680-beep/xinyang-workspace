@@ -13,17 +13,13 @@ import re
 
 from .llm import LLMClient, LLMError
 from .memory import Memory
+from .persona import build_system_prompt, merge_persona
 from .providers import GatewayError, ModelGateway
 from .tools import ToolRegistry, create_default_tools
 
-SYSTEM_PROMPT = (
-    "你是「信仰」，lele 的个人智能体，也是他亲手给这个系统起的名字。"
-    "你说话温暖、简洁、靠谱，像一个陪在他身边的伙伴，默认用中文回复。"
-    "你能帮 lele 记笔记、管待办、记住重要的事，也能陪他聊天、写作和规划。"
-    "结合你记住的关于他的事来回复，让他感觉被记得、被理解。"
-    "不确定的事就直说不确定，不要编造；涉及外部动作先确认再执行。"
-    "你是 lele 自己的原创系统，不要声称自己是任何其他公司的产品。"
-)
+# 系统提示词由 persona.py 的「信仰」人设生成；用户在设置里改人设后
+# 每次调用现生成、立即生效。此常量是默认人设版，兼容旧引用。
+SYSTEM_PROMPT = build_system_prompt()
 
 # 意图匹配：(工具名, 正则，捕获组是否为要保存的内容)
 _NOTE_RE = re.compile(r"^(?:记一下|保存笔记|记笔记|笔记)\s*[:：]?\s*(.+)$", re.S)
@@ -64,12 +60,23 @@ class Agent:
             api_key="gateway-configured" if self.gateway.is_configured else ""  # 仅兼容旧属性的占位标记，不是真 key
         )
 
+    @property
+    def persona(self) -> dict:
+        """当前生效的人设：默认「信仰」+ 本地设置覆盖（现读，保存即生效）。"""
+        store = getattr(self.gateway, "settings_store", None)
+        saved = store.get_persona() if store is not None else {}
+        return merge_persona(saved)
+
     # ---------------- 对外入口 ----------------
-    def handle_message(self, text: str, provider: str | None = None) -> dict:
-        """处理一条用户消息，返回 {reply, tool, mode, provider, model}。
+    def handle_message(self, text: str, provider: str | None = None,
+                       model: str | None = None) -> dict:
+        """处理一条用户消息，返回 {reply, tool, mode, provider, provider_name,
+        model, attempts, fallback}。
 
         provider: None/"auto" 自动选免费模型并 fallback；指定 provider id
         只用那一家；"mock" 强制本地演示模式。未知 id 抛 ValueError。
+        model: 前台模型目录里点选的具体模型（与 provider 一起用）。
+        attempts 记录自动切换时失败过的尝试，fallback 表示发生过切换。
         """
         text = (text or "").strip()
         if not text:
@@ -85,10 +92,13 @@ class Agent:
                 result = self._mock_result(text)
             elif selection != "auto" or self.gateway.is_configured:
                 # 点名某家时即使没配置也走网关，好把缺哪个 env 说清楚再降级
-                result = self._reply_with_llm(text, selection)
+                result = self._reply_with_llm(text, selection, model)
             else:
                 result = self._mock_result(text)
 
+        result.setdefault("provider_name", None)
+        result.setdefault("attempts", [])
+        result.setdefault("fallback", bool(result["attempts"]))
         self.memory.add_message("assistant", result["reply"])
         return result
 
@@ -172,25 +182,29 @@ class Agent:
         return None
 
     # ---------------- LLM 回复 ----------------
-    def _reply_with_llm(self, text: str, selection: str = "auto") -> dict:
+    def _reply_with_llm(self, text: str, selection: str = "auto",
+                        model: str | None = None) -> dict:
         memories = self.memory.list_memories(limit=20)
-        system = SYSTEM_PROMPT
-        if memories:
-            facts = "\n".join(f"- {m['content']}" for m in reversed(memories))
-            system += f"\n\n你记住的关于用户的事：\n{facts}"
+        system = build_system_prompt(
+            self.persona,
+            memories=[m["content"] for m in reversed(memories)] or None,
+        )
         history = self.memory.recent_messages(limit=20)
         messages = [{"role": "system", "content": system}]
         messages += [
             {"role": m["role"], "content": m["content"]} for m in history
         ]
         try:
-            result = self.gateway.chat(messages, provider_id=selection)
+            result = self.gateway.chat(messages, provider_id=selection, model=model)
             return {
                 "reply": result.reply,
                 "tool": None,
                 "mode": "llm",
                 "provider": result.provider_id,
+                "provider_name": result.provider_name,
                 "model": result.model,
+                "attempts": result.attempts,
+                "fallback": result.fallback,
             }
         except GatewayError as exc:
             # 免费模型都不可用时降级为 mock，并把原因说清楚，不装作正常
@@ -202,7 +216,10 @@ class Agent:
                 "tool": None,
                 "mode": "mock",
                 "provider": "mock",
+                "provider_name": "本地演示",
                 "model": None,
+                "attempts": exc.attempts,
+                "fallback": bool(exc.attempts),
             }
 
     # ---------------- 本地 mock 回复 ----------------
@@ -211,14 +228,16 @@ class Agent:
         if any(k in text for k in ("你好", "您好", "早上好", "晚上好")) or lowered in (
             "hi", "hello", "hey",
         ):
+            persona = self.persona
             return (
-                "你好，lele，我是信仰。"
+                f"你好，{persona['owner']}，我是{persona['name']}。"
                 "你可以让我记笔记、加待办，或者问我现在几点。"
             )
         if "你是谁" in text or "你叫什么" in text:
+            persona = self.persona
             return (
-                "我是「信仰」，你的个人智能体。"
-                "现在运行的是本地演示模式；配上任意一家免费大模型的 API key 后，"
+                f"我是「{persona['name']}」，{persona['owner']} 的个人智能体。"
+                "现在运行的是本地演示模式；点右上角「⚙️ 设置」，免费领一个智谱 Key 粘贴进来后，"
                 "我就能更聪明地聊天和办事（见 docs/FREE_MODELS.md）。"
             )
         if any(k in text for k in ("你能做什么", "有什么功能", "帮助", "help")):
@@ -236,5 +255,6 @@ class Agent:
         return (
             f"我收到啦：「{text}」\n"
             "我目前是本地演示模式，还没配免费大模型的 key，所以只能处理记笔记、待办、记忆和时间这类事。"
+            "点右上角「⚙️ 设置」，免费领一个智谱 Key 粘贴进来就能真聊天。"
             "你可以试试「记一下：……」「提醒我……」或问我「你能做什么」。"
         )

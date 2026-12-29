@@ -1,10 +1,13 @@
 # 免费大模型清单（国内 + 国际）
 
-信仰 Agent v0.2 内置多家**免费**大模型网关：只要配上任意一家的 API key
-就能自由聊天；配多家时，一家限流/额度用完会自动切下一家（fallback）。
+信仰 Agent v0.3 内置多家**免费**大模型网关与聚合前台：打开页面就能看到
+全部已接入的免费大模型（14 家服务、29 个模型），只要配上任意一家的
+API key 就能自由聊天；配多家时，一家限流/额度用完会自动切下一家
+（fallback），回复下方会标注实际用的模型与切换记录。
 
-> ⚠️ 免费额度、模型名单、地区政策变化很快。本文信息核查于 **2026-12-24**，
-> 一切以各官网最新页面为准。申请 key 前请先看官网的额度与计费说明。
+> ⚠️ 免费额度、模型名单、地区政策变化很快，模型名单经常轮换。
+> 本文信息核查于 **2026-12-24**，一切以各官网最新页面为准。
+> 申请 key 前请先看官网的额度与计费说明。
 
 分类说明：
 
@@ -15,6 +18,41 @@
 默认 fallback 顺序：**国内真免费 → 国际真免费 → 试用额度**。
 可用 `XINYANG_PROVIDER_ORDER=bigmodel,openrouter,groq` 自定义顺序，
 用 `XINYANG_PROVIDER=auto`（默认）或指定某一家（如 `XINYANG_PROVIDER=groq`）。
+
+## 模型目录（共 29 个，前台按组展示）
+
+### 国内免费
+
+| 服务 | 模型目录（前台可选） | 免费额度 |
+| --- | --- | --- |
+| 智谱 BigModel | `glm-4.7-flash`、`glm-4-flash-250414`、`glm-4.6v-flash` | glm-4.7-flash 免费（¥0） |
+| ModelScope 魔搭 | `Qwen/Qwen3.8-27B`、`ZhipuAI/GLM-5.2`、`deepseek-ai/DeepSeek-V4.1-Flash`、`MiniMax/MiniMax-M3` | 每日 Magicubes 额度，约 125–500 次/天 |
+| SiliconFlow 硅基流动 | `Qwen/Qwen3-8B`、`Qwen/Qwen2.5-7B-Instruct`、`Qwen/Qwen3.5-4B`、`deepseek-ai/DeepSeek-R1-0528-Qwen3-8B`、`THUDM/GLM-4-9B-0414` | 部分小模型 ¥0 免费 |
+
+### 国际免费
+
+| 服务 | 模型目录（前台可选） | 免费额度 |
+| --- | --- | --- |
+| OpenRouter | `openrouter/free`、`baidu/ernie-5.5-flash-preview:free` | :free 模型 20 RPM、50 次/天 |
+| Groq | `openai/gpt-oss-120b`、`openai/gpt-oss-20b`、`qwen/qwen3.8-27b` | 免费层约 100 次/天/模型 |
+| Cloudflare Workers AI | `@cf/openai/gpt-oss-120b`、`@cf/openai/gpt-oss-20b`、`@cf/zai-org/glm-4.7-flash`、`@cf/google/gemma-4-26b-a4b-it` | 10,000 Neurons/天 |
+| SambaNova | `gpt-oss-120b`、`gemma-4-31B-it` | 免费层约 20 次/天/模型 |
+| Cohere | `command-a-03-2025` | trial key 约 1,000 次/月 |
+| NVIDIA NIM | （在设置里填控制台模型 ID） | 免费 prototyping 额度 |
+| Google Gemini | `gemini-3.8-flash`、`gemini-4-hydrogen`、`gemini-3.5-flash-lite` | 免费层（Flash 类模型，有速率/每日上限） |
+
+### 试用额度
+
+| 服务 | 模型目录（前台可选） | 免费额度 |
+| --- | --- | --- |
+| 阿里云百炼 | `qwen3.8-max` | 试用：约 1M tokens/模型，90 天内有效 |
+| 火山方舟 | （在设置里填控制台模型 ID） | 试用：约 500k tokens/模型 |
+| 腾讯 TokenHub | （在设置里填控制台模型 ID） | 试用：约 1M tokens/模型（2026-12-31 前领取） |
+| Moonshot Kimi | `kimi-k3.1-pro` | 试用：新用户约 ¥15 体验券 |
+
+说明：OpenRouter 的 `openrouter/free` 会自动路由到当下可用的免费模型，
+也可点选具体 `:free` 模型（名单轮换）；NVIDIA / 火山方舟 / 腾讯 TokenHub
+需在各自控制台选好模型后，把模型 ID 填到前台设置里。
 
 ---
 
@@ -104,6 +142,12 @@ Hugging Face、GitHub Models（已退役）、OpenAI、Anthropic。
 
 ## 怎么配置
 
+**最简单：网页内一键配置（不用命令行）。** 启动后打开页面 →
+右上角「⚙️ 设置」→ 找到一家（推荐智谱）→ 点「去免费申请 Key」
+到官网免费注册创建 Key → 粘贴回设置面板 → 保存 → 测试连接。
+Key 只保存在本机 `data/config.json`（权限 0600，不进仓库，
+接口不回传明文）；设置接口只允许本机访问，不要把服务暴露到公网。
+
 最少配一家就能用。推荐申请顺序（国内用户）：
 
 1. **智谱 BigModel** —— 国内直连、真免费，先拿它跑通；
@@ -118,8 +162,9 @@ export OPENROUTER_API_KEY="你的OpenRouter key"   # 可选，多配多 fallback
 python3 app.py
 ```
 
-或参考 `.env.example` 把变量写进自己的环境。key 只从环境变量读取，
-不会出现在 `/api/providers` 等任何接口返回里，也不要把真实 key 提交到 Git。
+或参考 `.env.example` 把变量写进自己的环境（环境变量优先于网页保存，
+网页改动不会覆盖它）。key 不会出现在任何接口返回里，
+也不要把真实 key 提交到 Git。
 
 查看当前配置状态：
 
@@ -128,13 +173,14 @@ curl http://127.0.0.1:8000/api/health     # 已配置家数
 curl http://127.0.0.1:8000/api/providers  # 每家是否已配置、额度说明（不含 key）
 ```
 
-聊天时指定模型（不指定则自动 fallback）：
+聊天时指定模型（不指定则自动 fallback；前台点选模型走的就是这个接口）：
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/chat \
   -H 'Content-Type: application/json' \
-  -d '{"message":"你好","provider":"bigmodel"}'
+  -d '{"message":"你好","provider":"bigmodel","model":"glm-4.7-flash"}'
 # provider 可选：auto（默认）/ mock（本地演示）/ 上表任意一家 id
+# 响应含实际 provider/model，以及 attempts/fallback 自动切换记录
 ```
 
 ## v0.1 兼容：自定义接口

@@ -21,11 +21,19 @@ from xinyang_agent.server import handle_chat_payload
 
 FREE_IDS = [
     "bigmodel", "longcat", "modelscope", "siliconflow", "spark",  # 国内真免费
+    "amd-token-factory", "dots", "sensenova", "ant-ling",  # v0.7 国内真免费
+    "unisound", "moark", "streamlake",
     "openrouter", "groq", "cloudflare", "sambanova",  # 国际真免费
     "cohere", "nvidia", "ovh", "nous", "gemini",
+    "zai", "kilo", "vercel", "requesty", "llm7",  # v0.7 国际真免费
 ]
 TRIAL_IDS = ["dashscope", "ark", "tokenhub", "moonshot",
-             "qianfan", "minimax", "scaleway", "cerebras"]
+             "qianfan", "minimax", "scaleway", "cerebras",
+             # v0.7 试用额度
+             "baichuan", "baidu-aistudio", "mimo", "huawei-maas",
+             "kingsoft-starflow", "qiniu", "ppio", "opencsg",
+             "inception", "lightning", "fireworks", "telnyx", "ai21",
+             "byteplus"]
 PREMIUM_IDS = ["openai", "anthropic", "gemini-pro", "xai", "deepseek",
                "qwen-max", "glm-flagship", "kimi-flagship", "minimax-flagship",
                "doubao", "ernie-flagship", "hunyuan-flagship", "mistral", "llama"]

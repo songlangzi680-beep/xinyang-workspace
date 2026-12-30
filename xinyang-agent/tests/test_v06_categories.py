@@ -15,8 +15,8 @@ class CategoriesTest(unittest.TestCase):
         self.assertEqual(len(CATEGORIES), 31)
         for cat in CATEGORIES:
             self.assertGreaterEqual(counts[cat], 1, cat)
-        self.assertEqual(len(PROVIDERS), 172)
-        self.assertEqual(len(model_catalog()), 251)
+        self.assertEqual(len(PROVIDERS), 208)
+        self.assertEqual(len(model_catalog()), 328)
         # 每类都有免费/开源或如实标注暂无公开 API
         for cat in CATEGORIES:
             entries = [p for p in PROVIDERS if p.category == cat]
@@ -73,7 +73,7 @@ class CategoriesTest(unittest.TestCase):
         self.assertTrue(status["ondevice-qwen"]["configured"])
         self.assertEqual(status["suno-music"]["api_kind"], "info")
         self.assertIn("暂无公开", status["suno-music"]["free_quota"])
-        self.assertEqual(len(gateway.settings_status()), 172)
+        self.assertEqual(len(gateway.settings_status()), 208)
 
     def test_test_provider_non_chat_no_request(self):
         def boom(*a):

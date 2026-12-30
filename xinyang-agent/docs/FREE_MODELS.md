@@ -1,7 +1,7 @@
 # 免费大模型清单（国内 + 国际）
 
 光枢 Agent 内置多家**免费**大模型网关与聚合前台：打开页面就能看到
-全部已接入模型（172 家服务、251 个模型、31 个类别：聊天类 36 家 96 个，其中免费/试用 22 家 73 个、顶级自备 Key 14 家 23 个；其余 30 类 136 家 155 个，见文末全类别清单），只要配上任意一家的
+全部已接入模型（208 家服务、328 个模型、31 个类别：聊天类 62 家 158 个，其中免费/试用 48 家 135 个、顶级自备 Key 14 家 23 个；其余 30 类 146 家 170 个，见文末全类别清单），只要配上任意一家的
 API key 就能自由聊天；配多家时，一家限流/额度用完会自动切下一家
 （fallback），回复下方会标注实际用的模型与切换记录。OVH 匿名免费
 无需 key，在设置里填 `anonymous` 即可启用。
@@ -21,7 +21,7 @@ API key 就能自由聊天；配多家时，一家限流/额度用完会自动�
 可用 `XINYANG_PROVIDER_ORDER=bigmodel,openrouter,groq` 自定义顺序，
 用 `XINYANG_PROVIDER=auto`（默认）或指定某一家（如 `XINYANG_PROVIDER=groq`）。
 
-## 聊天类模型目录（共 96 个，前台按类别→组展示）
+## 聊天类模型目录（共 158 个，前台按类别→组展示）
 
 ### 国内免费
 
@@ -32,6 +32,13 @@ API key 就能自由聊天；配多家时，一家限流/额度用完会自动�
 | ModelScope 魔搭 | `Qwen/Qwen3.8-27B`、`ZhipuAI/GLM-5.2`、`deepseek-ai/DeepSeek-V4.1-Flash`、`MiniMax/MiniMax-M3`、`nex-agi/Nex-N2.5-Pro`、`PaddlePaddle/ERNIE-4.5-300B-A47B-PT`、`meituan-longcat/LongCat-Flash-Lite` | 每日 Magicubes 额度，约 125–500 次/天 |
 | SiliconFlow 硅基流动 | `Qwen/Qwen3-8B`、`Qwen/Qwen2.5-7B-Instruct`、`Qwen/Qwen3.5-4B`、`deepseek-ai/DeepSeek-R1-0528-Qwen3-8B`、`THUDM/GLM-4-9B-0414` | 部分小模型 ¥0 免费 |
 | 科大讯飞星火 | `lite` | Spark Lite 永久免费（QPS 约 2，8K 上下文） |
+| AMD Radeon Token Factory（中国） | `DeepSeek-V4-Flash`、`GLM-5.3-Flash`、`Qwen3.8-Flash-Next` | 免费共享 API：每日积分上限（北京时间 0 点重置），约 20 RPM；官方未公布具体 token 数 |
+| 小红书 dots3-note | `dots3-note-preview` | Preview 免费体验：约 60 次/分钟、150 万 tokens/分钟；收费前会提前公告 |
+| 商汤 SenseNova | `sensenova-6.8-flash-lite`、`deepseek-v4-flash` | 公测免费：通用+Flash-Lite 双积分池（5 小时/每周刷新；具体数值各来源冲突，以控制台为准） |
+| 蚂蚁百灵 Ant Ling | `Ling-3.3-flash` | 每日免费 50 万 tokens/账号（输入+输出，凌晨发放、不结转；个别来源称 100 万，以控制台为准） |
+| 云知声 Unisound U Plan | `u2-flash`、`u2-med` | U Plan Free ¥0/月：2,500 积分/周 + 500 积分/5 小时窗（官方估算高缓存命中约 6,000 万 tokens/周） |
+| Gitee AI 模力方舟 MoArk | （控制台选模型 ID 填入设置） | 免费体验 token：100 次/天/账号（模型广场精选模型共享），无需绑卡 |
+| 快手万擎 StreamLake | `kat-coder-air-v1`、`kat-coder-pro-v2.5` | KAT-Coder-Air 长期免费；新用户另有 KAT-Coder-Pro 约 2,000 万 tokens 体验额度 |
 
 ### 国际免费
 
@@ -46,6 +53,11 @@ API key 就能自由聊天；配多家时，一家限流/额度用完会自动�
 | OVHcloud AI Endpoints | `DeepSeek-V4.1-Flash-1017`、`Qwen3.5-397B-A17B`、`Qwen3.8-27B`、`Qwen3.6-27B`、`qwen3.6-35b-a3b`、`Qwen2.5-VL-72B-Instruct` | 匿名免费：2 次/分钟/IP/模型，无需注册绑卡 |
 | Nous Portal | `upstage/solar-mini-4-5:free` | $0 免费档：轮换的 :free 模型（2026-12-31 仅 Solar Mini 4.5） |
 | Google Gemini | `gemini-3.8-flash`、`gemini-4-hydrogen`、`gemini-3.5-flash-lite` | 免费层（Flash 类模型，有速率/每日上限） |
+| Z.ai 智谱国际站 | `glm-4.7-flash`、`glm-4.5-flash`、`glm-4.6v-flash` | Flash 系列免费（输入/输出/缓存均 ¥0 口径）：约 1 次/秒、约 1,000 次/天（第三方口径） |
+| Kilo Gateway | `kilo-auto/free`、`nvidia/nemotron-3-ultra-550b-a55b:free`、`nvidia/nemotron-3.5-lightning:free`、`nvidia/nemotron-3.5-super-vl:free`、`reflection/beam-free` | 免费模型轮换（2026-12-30 共 13 个）：匿名或带 key 均可，约 200 次/小时/IP |
+| Vercel AI Gateway | `nvidia/nemotron-3.5-lightning-free`、`recursive/flint-v1.1`、`zai/glm-4.7-flash` | 每月 $5 免费额度（仅限 Free-Tier-eligible 模型子集）；一旦购买额度，免费额度永久停止 |
+| Requesty | `nvidia/nemotron-3-ultra-550b-a55b`、`nvidia/nemotron-3.5-lightning-30b-a3b`、`google/gemma-4-31b-it`、`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | 免费档 $0 无需绑卡：新组织约 200 次/天、20 RPM，仅免费模型 |
+| LLM7.io | `gpt-oss:120b`、`gpt-oss:20b`、`gemma-3-27b` | ⚠️ 免费额度已不再公布（2026-12-04 核查限额页 404）：小模型集匿名/免费 token 可用，随时可能取消 |
 
 ### 试用额度
 
@@ -59,6 +71,20 @@ API key 就能自由聊天；配多家时，一家限流/额度用完会自动�
 | MiniMax | `MiniMax-M3`、`MiniMax-M3.1-Flash`、`MiniMax-M2.7` | 试用：新用户约 ¥15 体验金（约 60 天，以控制台为准） |
 | Scaleway Generative APIs | `qwen3.5-397b-a17b`、`qwen3-235b-a22b-instruct-2507`、`qwen3.8-27b`、`qwen3.6-35b-a3b`、`deepseek-v4-flash-0731` | 试用：一次性 100 万 tokens（全模型共享） |
 | Cerebras | `gpt-oss-120b`、`qwen-3.8-27b`、`inkling-2-small` | 试用：绑卡后 $5 额度，30 天有效（无永久免费层） |
+| 百川智能 Baichuan | `Baichuan4-Turbo`、`Baichuan4-Air`、`Baichuan4` | 试用：新用户 ¥80 赠金，3 个月有效（官方折算约 1,000 万 Baichuan2-Turbo tokens） |
+| 百度 AI Studio 星河社区 | `ernie-4.5-turbo-128k-preview`、`ernie-5.0-thinking-preview`、`ernie-4.5-turbo-vl`、`deepseek-r1` | 试用：每位开发者 100 万 tokens（千帆后端，OpenAI 兼容） |
+| 小米 MiMo | `mimo-v2.6-flash`、`mimo-v2.6-pro`、`mimo-v2.6-pro-ultraspeed` | 试用：实名后新客 ¥5 赠金，40 天有效（另有邀请体验金） |
+| 华为云 ModelArts Studio MaaS | `openpangu-2.0-flash`、`openpangu-2.0-pro`、`DeepSeek-V4-Flash` | 试用：新用户预置模型免费 tokens（口径冲突：约 100 万/模型 或 200 万/账号·服务，以控制台为准） |
+| 金山云星流 StarFlow | （控制台选模型 ID 填入设置） | 试用：每个文本/视觉模型首次开通赠 100 万 tokens（160+ 模型：MiMo/GLM/DeepSeek/Qwen/MiniMax 等） |
+| 七牛云 AI 推理 | `deepseek/deepseek-v4.1-flash`、`z-ai/glm-5.4`、`moonshotai/kimi-k3.1-pro`、`qwen/qwen4-max` | 试用：300 万 tokens 共享包（另有每日额度活动 2026-12-31 截止，以控制台为准） |
+| PPIO 派欧云 | `deepseek/deepseek-v4.1-flash`、`deepseek/deepseek-v4-pro`、`zai-org/glm-5.3` | 试用：新用户约 ¥5 体验金（第三方口径，以控制台为准） |
+| OpenCSG 传神社区 | `deepseek-v4.1-flash-1214`、`glm-5.2`、`kimi-k2.5` | 试用：新用户赠 50 额度（单位/有效期/能否用于 API 官方未说明，待核实；另有黑客松 Token 券） |
+| Inception Labs Mercury | `mercury-3`、`mercury-2.5` | 试用：新账号一次性 1 亿 tokens（全模型共享），无需绑卡，1,000 RPM |
+| Lightning AI Model APIs | `glm-5.3`、`lightning-ai/gpt-oss-120b` | 试用：新账号最高 4,000 万免费 tokens（15 RPM、12 万 tokens/分钟；注册送 5 credits，绑卡再送 25，12 个月过期） |
+| Fireworks AI | `accounts/fireworks/models/glm-5p3-flash` | 试用：一次性 $1 starter credit；无支付方式时 10 RPM，额度耗尽且未绑卡会停服 |
+| Telnyx Inference | `zai-org/GLM-5.3-Flash`、`Kimi-K3.1-Pro`、`DeepSeek-V4.1-Flash-1017` | 试用：新账号 $5 测试额度（口径冲突：另有 100 万 tokens/月说法未见于定价页，以账单为准） |
+| AI21 Labs Jamba | `jamba-large`、`jamba-mini` | 试用：新账号 $10 额度，无需绑卡（有效期口径冲突：官网 7 天 / 文档 3 个月） |
+| BytePlus ModelArk（字节国际站） | （控制台选模型 ID 填入设置） | 试用：每个语言模型 50 万免费 tokens（合计逾 1,000 万；视觉 200 万/模型），可开 Free Tokens Only 防扣费 |
 
 说明：OpenRouter 的 `openrouter/free` 会自动路由到当下可用的免费模型，
 也可点选具体 `:free` 模型（名单轮换）；火山方舟需在控制台选好模型后
@@ -95,17 +121,66 @@ OVH 相反：**不要填真实 key**（带 key 按量计费），填 `anonymous`
 **Gemini：中国大陆不在免费层支持地区内**，国内直连通常不可用。
 国际服务在国内连通性因网络而异；多配几家，网关会自动绕开连不上的。
 
+## 2026-12-31 新增接入（v0.7：再挖强大免费模型）
+
+联网深挖后新增 **36 家服务、77 个模型**（聊天 26 家 62 个 + 其他类别
+10 家 15 个），总数 208 家、328 个模型、31 类。强模型优先：
+
+| 服务 | 类型 | 强在哪 | 免费额度 | 国内可用 |
+| --- | --- | --- | --- | --- |
+| 小红书 dots3-note | 国内真免费 | 280B MoE 多模态、512K 上下文、Apache 2.0 开源 | Preview 免费约 60 次/分钟、150 万 tokens/分钟 | ✅ 直连 |
+| AMD Radeon Token Factory | 国内真免费 | DeepSeek-V4-Flash（1M 上下文）、GLM-5.3-Flash | 每日积分上限（0 点重置），官方未公布 token 数 | ✅ 直连 |
+| 商汤 SenseNova | 国内真免费 | Flash-Lite 多模态 262K + DeepSeek-V4-Flash + 生图 | 公测双积分池（数值冲突，以控制台为准） | ✅ 直连 |
+| 蚂蚁百灵 Ant Ling | 国内真免费 | Ling-3.3-flash 新一代 | 每日 50 万 tokens/账号 | ✅ 直连 |
+| 云知声 U Plan | 国内真免费 | U2-Flash + 医疗/语音/OCR 资源包 | ¥0/月，2,500 积分/周 | ✅ 直连 |
+| Gitee 模力方舟 MoArk | 国内真免费 | 100+ 开源模型精选 | 100 次/天/账号 | ✅ 直连 |
+| 快手万擎 StreamLake | 国内真免费 | KAT-Coder 代码模型（Pro 官方口径 SWE-bench 73.4%） | Air 长期免费 + Pro 2,000 万 tokens 体验 | ✅ 直连 |
+| Kilo Gateway | 国际真免费 | Nemotron-3-Ultra-550B :free 等轮换免费 | 约 200 次/小时/IP（⚠️ 可能记录提示词） | ⚠️ 看网络 |
+| Requesty | 国际真免费 | Nemotron-3-Ultra-550B、Gemma-4-31B | 200 次/天、20 RPM，无需绑卡 | ⚠️ 看网络 |
+| Vercel AI Gateway | 国际真免费 | Nemotron-3.5-Lightning 零价模型 | $5/月（仅 eligible 子集，买额度后永久停止） | ⚠️ 看网络 |
+| Z.ai 智谱国际站 | 国际真免费 | GLM Flash 系列（含视觉） | Flash 免费，约 1,000 次/天 | ⚠️ 看网络 |
+| LLM7.io | 国际真免费 | GPT-OSS-120B 等 | ⚠️ 额度已不公布，随时可能取消，只当兜底 | ⚠️ 看网络 |
+| Inception Mercury | 国际试用 | 扩散 LLM、1M 上下文、极速 | 一次性 1 亿 tokens，无需绑卡 | ⚠️ 看网络 |
+| Lightning AI | 国际试用 | GLM-5.3（753B/1M 上下文）等跨厂商 | 最高 4,000 万 tokens | ⚠️ 看网络 |
+| 小米 MiMo | 国内试用 | MiMo-V2.6-Pro 1.02T/1M 上下文、MIT 开源 | 实名 ¥5 赠金/40 天 | ✅ 直连 |
+| 百川 / AI Studio / 华为 MaaS / 金山星流 / 七牛 / PPIO / OpenCSG | 国内试用 | Baichuan4、ERNIE-5.0、盘古、160+ 模型广场、Kimi-K3.1-Pro 等 | ¥80 赠金 / 100 万 tokens / 每模型 100 万 / 300 万共享包等，见上表 | ✅ 直连 |
+| Fireworks / Telnyx / AI21 / BytePlus | 国际试用 | GLM-5.3-Flash、Kimi-K3.1-Pro、Jamba 256K、Seed 系列 | $1 / $5 / $10 / 每模型 50 万 tokens | ⚠️ 看网络 |
+| Pollinations 生图等 10 个类别条目 | 多模态/生图/语音/代码/文档/医疗 | dots/SenseNova 多模态、SenseNova/ERNIE/Pollinations 生图、U2 语音/OCR、百川医疗、KAT-Coder/Kilo 代码 | 见全类别清单 | 混合 |
+
+⚠️ **防自动扣费（v0.7 新增家）**：试用组赠金/赠额用完多会转按量计费
+（百川、MiMo、华为、金山、七牛、PPIO、OpenCSG、BytePlus 等），
+不想付费就不要充值/绑卡；BytePlus 可开 Free Tokens Only；
+Vercel 一旦购买额度免费额度永久停止；Kilo/Requesty 免费端点可能
+记录提示词用于评估/训练，敏感内容勿发；LLM7 额度未公布只当兜底。
+自动发现的免费判定已同步收紧：聚合网关只认带 free 标记的型号，
+Z.ai 只认 Flash、快手只认 Air，积分池/精选子集类只认内置已核查名单，
+付费模型不会被误加进免费目录自动调用。
+
+> 未真连验证：本机无任何真实 Key，以上为注册表/前台分组/自动选择
+> 接入 + 假传输层测试 + 冒烟；真实连通性、额度与型号以各官网控制台为准，
+> 冲突口径已在每家备注里如实标注。
+
 ## 明确不接入（查了但不能免费接入，2026-12-31）
 
 - **DeepSeek 官方**：无免费 API 层，预付费（免费的是网页/App；
   DeepSeek 模型可经魔搭/OVH/千帆/TokenHub 免费渠道用）。
 - **Mistral 官方**：2026-11 起免费档不含 API 调用（Mistral 模型
   可经 OVH/Scaleway 等渠道用）。
-- **阶跃星辰 StepFun 官方 / 小米 MiMo**：语言模型按量计费
-  （Step-5 可经 NVIDIA 免费端点用）。
+- **阶跃星辰 StepFun 官方**：15 天试用已于 2026-08-24 结束，
+  之后按量计费（Step-5 可经 NVIDIA 免费端点用）。小米 MiMo 已凭
+  新客 ¥5 赠金进试用组（v0.7）。
 - **OpenAI / Anthropic**：无免费 API；GPT-OSS 开源模型可经
   Groq/Cloudflare/SambaNova/Cerebras 免费或试用。
-- **Together AI / GitHub Models**：无免费层 / 已退役。
+- **Together AI / GitHub Models**：无免费层 / 已退役（Together 的
+  Ternary Bonsai 标价 Free 与「先充 $15 才能建 Key」口径冲突，未接入）。
+- **OpenCode Zen 免费模型**：限官方客户端内使用，外部拿 public key
+  调用属绕过限制，不接入。
+- **Hugging Face 免费账号**：无月度免费额度（PRO 才有 $2/月）。
+- **ChatAnywhere 等第三方中转/共享 key 站**：逆向代理性质，不接入。
+- **微信小程序成长计划 / 银行 AI 权益信用卡**：限小程序场景 / 需办卡
+  消费，不是通用 API，不接入。
+- **中国电信天翼星辰 / Sybil**：活动已结束（2026-12-25）/ 免费到
+  2027-01-01 即止，不接入。
 
 > 🚫 不要用网上所谓「免费 API key」分享站、泄露的 key 或来路不明的
 > 反代服务：轻则随时失效、泄露你的对话，重则违反厂商条款导致封号。
@@ -169,6 +244,32 @@ Meta 无官方免费 API，Meta Muse 官方接口待核实未接入）。
 - MiniMax：`https://api.minimaxi.com/v1`，环境变量 `MINIMAX_API_KEY`，申请入口 <https://platform.minimaxi.com>
 - Scaleway Generative APIs：`https://api.scaleway.ai/v1`，环境变量 `SCALEWAY_API_KEY`，申请入口 <https://console.scaleway.com>
 - Cerebras：`https://api.cerebras.ai/v1`，环境变量 `CEREBRAS_API_KEY`，申请入口 <https://cloud.cerebras.ai>
+- AMD Radeon Token Factory（中国）：`https://developer.amd.com.cn/radeon/api/v1`，环境变量 `AMD_TOKEN_FACTORY_API_KEY`，申请入口 <https://developer.amd.com.cn>
+- 小红书 dots3-note：`https://note3-prev-api.askdiandian.com/v1`，环境变量 `DOTS_API_KEY`，申请入口 <https://dots.ai/platform>
+- 商汤 SenseNova：`https://token.sensenova.cn/v1`，环境变量 `SENSENOVA_API_KEY`，申请入口 <https://token.sensenova.cn>
+- 蚂蚁百灵 Ant Ling：`https://api.ant-ling.com/v1`，环境变量 `ANT_LING_API_KEY`，申请入口 <https://api.ant-ling.com>
+- 云知声 Unisound U Plan：`https://maas-api.unisound.com/v1`，环境变量 `UNISOUND_API_KEY`，申请入口 <https://maas.unisound.com>
+- Gitee AI 模力方舟 MoArk：`https://api.moark.ai/v1`，环境变量 `MOARK_API_KEY`，申请入口 <https://ai.gitee.com>
+- 快手万擎 StreamLake：`https://wanqing.streamlakeapi.com/api/gateway/v1/endpoints`，环境变量 `STREAMLAKE_API_KEY`，申请入口 <https://www.streamlake.com/product/wanqing>
+- Z.ai 智谱国际站：`https://api.z.ai/api/paas/v4`，环境变量 `ZAI_API_KEY`，申请入口 <https://z.ai>
+- Kilo Gateway：`https://ai-gateway.kilo.ai/api/v1`，环境变量 `KILO_API_KEY`，申请入口 <https://kilo.ai>
+- Vercel AI Gateway：`https://ai-gateway.vercel.sh/v1`，环境变量 `VERCEL_AI_GATEWAY_API_KEY`，申请入口 <https://vercel.com/ai-gateway>
+- Requesty：`https://router.requesty.ai/v1`，环境变量 `REQUESTY_API_KEY`，申请入口 <https://requesty.ai>
+- LLM7.io：`https://api.llm7.io/v1`，环境变量 `LLM7_API_KEY`，申请入口 <https://llm7.io>
+- 百川智能 Baichuan：`https://api.baichuan-ai.com/v1`，环境变量 `BAICHUAN_API_KEY`，申请入口 <https://platform.baichuan-ai.com>
+- 百度 AI Studio 星河社区：`https://aistudio.baidu.com/llm/lmapi/v3`，环境变量 `BAIDU_AISTUDIO_API_KEY`，申请入口 <https://aistudio.baidu.com/account/accessToken>
+- 小米 MiMo：`https://api.xiaomimimo.com/v1`，环境变量 `MIMO_API_KEY`，申请入口 <https://platform.xiaomimimo.com>
+- 华为云 ModelArts Studio MaaS：`https://api.modelarts-maas.com/openai/v1`，环境变量 `HUAWEI_MAAS_API_KEY`，申请入口 <https://console.huaweicloud.com/modelarts>
+- 金山云星流 StarFlow：`https://kspmas.ksyun.com/v1`，环境变量 `KINGSOFT_STARFLOW_API_KEY`，申请入口 <https://www.ksyun.com>
+- 七牛云 AI 推理：`https://api.qnaigc.com/v1`，环境变量 `QINIU_API_KEY`，申请入口 <https://www.qiniu.com/products/ai-token-api>
+- PPIO 派欧云：`https://api.ppio.com/openai/v1`，环境变量 `PPIO_API_KEY`，申请入口 <https://ppio.com>
+- OpenCSG 传神社区：`https://opencsg.com/aigateway/v1`，环境变量 `OPENCSG_API_KEY`，申请入口 <https://opencsg.com>
+- Inception Labs Mercury：`https://api.inceptionlabs.ai/v1`，环境变量 `INCEPTION_API_KEY`，申请入口 <https://platform.inceptionlabs.ai>
+- Lightning AI Model APIs：`https://lightning.ai/api/v1`，环境变量 `LIGHTNING_API_KEY`，申请入口 <https://lightning.ai>
+- Fireworks AI：`https://api.fireworks.ai/inference/v1`，环境变量 `FIREWORKS_API_KEY`，申请入口 <https://fireworks.ai>
+- Telnyx Inference：`https://api.telnyx.com/v2/ai/openai`，环境变量 `TELNYX_API_KEY`，申请入口 <https://telnyx.com>
+- AI21 Labs Jamba：`https://api.ai21.com/studio/v1`，环境变量 `AI21_API_KEY`，申请入口 <https://studio.ai21.com>
+- BytePlus ModelArk（字节国际站）：`https://ark.ap-southeast.bytepluses.com/api/v3`，环境变量 `BYTEPLUS_API_KEY`，申请入口 <https://ai.byteplus.com/ark>
 - OpenAI GPT（顶级·自备 Key）：`https://api.openai.com/v1`，环境变量 `OPENAI_API_KEY`，申请入口 <https://platform.openai.com/api-keys>
 - Anthropic Claude（顶级·自备 Key）：`https://api.anthropic.com/v1`，环境变量 `ANTHROPIC_API_KEY`，申请入口 <https://console.anthropic.com>
 - Google Gemini Pro（顶级·自备 Key）：`https://generativelanguage.googleapis.com/v1beta/openai`，环境变量 `GEMINI_PRO_API_KEY`，申请入口 <https://aistudio.google.com/apikey>
@@ -208,7 +309,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 仍可用作 `custom` provider，不在免费注册表内，费用自理。
 想**只用免费模型**就不要设置它。
 
-## 全类别清单（v0.6，聊天之外的 30 类）
+## 全类别清单（v0.6 全类别 + v0.7 新增 10 家，聊天之外的 30 类）
 
 核查于 2026-12-31。`chat` 类可直接聊天调用；`media` 类为各家专用
 生成/处理接口（目录与 Key 已接入，统一调用待对应功能页）；`local`
@@ -216,7 +317,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 仅登记研究进展与开源替代。顶级（premium）只能用自己的官方 Key，
 自动选择默认绝不调用、绝不默认产生费用。同厂多类别共用一个 Key。
 
-### 多模态（6 家：免费 3 / 试用 0 / 顶级 3）
+### 多模态（8 家：免费 5 / 试用 0 / 顶级 3）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -226,8 +327,10 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | OpenAI GPT 视觉（顶级·自备 Key） | `gpt-6.3-astra` | 顶级·自备Key | chat | 无免费 API；旗舰约 $8/$40 每百万 token | 顶级付费，手动点选才调用；国内网络可用性以官方为准。 |
 | Anthropic Claude 视觉（顶级·自备 Key） | `claude-opus-5-6` | 顶级·自备Key | chat | 无免费 API；约 $4/$20 每百万 token | 顶级付费，手动点选才调用。 |
 | 阿里 Qwen VL 旗舰（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | chat | 无免费 API；按量计费，型号以百炼控制台为准（待核实） | 在设置里填控制台的 VL 旗舰模型 ID；国内直连。 |
+| 小红书 dots3-note 多模态（v0.7） | `dots3-note-preview` | 免费/开源 | chat | Preview 免费体验：约 60 次/分钟、150 万 tokens/分钟 | 280B MoE，文本/图片/视频/音频输入、512K 上下文；与聊天共用 dots Key；国内直连。 |
+| 商汤 SenseNova 多模态（v0.7） | `sensenova-6.8-flash-lite` | 免费/开源 | chat | 公测免费双积分池（数值以控制台为准） | 多模态 262K 上下文；与聊天共用商汤 Key；国内直连。 |
 
-### 图像生成（6 家：免费 2 / 试用 1 / 顶级 3）
+### 图像生成（9 家：免费 4 / 试用 2 / 顶级 3）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -237,6 +340,9 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | MiniMax 生图（顶级·自备 Key） | `MiniMax-H3-Image` | 顶级·自备Key | media | 无免费额度；1K 文生图约 ¥0.143/张 | 国内直连。 |
 | 字节 Seedream 生图（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 输出图约 ¥0.12–0.20/张；模型 ID 以方舟控制台为准（待核实） | 在设置里填控制台模型 ID；国内直连。 |
 | OpenAI 生图（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 无免费 API；型号与价格以官方为准（待核实） | 在设置里填官方生图模型 ID。 |
+| 商汤 SenseNova 生图（v0.7） | `sensenova-u1-fast`、`sensenova-u1.5-lite` | 免费/开源 | media | 公测免费积分池内（以控制台为准） | 走 /v1/images/generations 专用接口；与聊天共用商汤 Key；国内直连。 |
+| 百度 AI Studio ERNIE 生图（v0.7） | `ERNIE-Image-Turbo` | 试用额度 | media | 试用：开发者 100 万 tokens 额度内（以控制台为准） | 走 /images/generations 专用接口；与聊天共用 AI Studio token；国内直连。 |
+| Pollinations 免费生图（v0.7） | `sana`、`black-forest-labs/flux.1-schnell` | 免费/开源 | media | Classic 匿名免费：约 45 秒/张/IP、≤768×768、带水印；注册 Quest 额度可解锁 FLUX 等 | 匿名 URL 方式无需 key（image.pollinations.ai/prompt/...）；新 API 需 key。国内连通性因网络而异。 |
 
 ### 视频生成（6 家：免费 1 / 试用 1 / 顶级 4）
 
@@ -249,7 +355,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | Google Veo 视频（顶级·自备 Key） | `Veo 3.1` | 顶级·自备Key | media | API 按秒计费约 $0.10 起；Flow 每日免费额度非 API | 国内不支持 Gemini API；带 SynthID 水印。 |
 | 快手可灵 Kling 视频（顶级·自备 Key） | `Kling 3.0` | 顶级·自备Key | media | API 按量计费；App 每日积分非 API，型号以开放平台为准 | 国内直连。 |
 
-### 语音（6 家：免费 3 / 试用 1 / 顶级 2）
+### 语音（7 家：免费 4 / 试用 1 / 顶级 2）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -259,8 +365,9 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | 阿里百炼语音（试用额度） | （设置里填模型 ID） | 试用额度 | media | 新人额度：识别约 36000 秒、合成约 10000 字符，90 天 | 在设置里填控制台语音模型 ID；国内直连。 |
 | MiniMax 语音（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 按量计费；型号以控制台为准（待核实） | 国内直连。 |
 | OpenAI 语音（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 无免费 API；型号以官方为准（待核实） | 在设置里填官方语音模型 ID。 |
+| 云知声 U2 语音（v0.7） | `U2-ASR`、`U2-TTS` | 免费/开源 | media | U Plan Free 资源包内（积分口径以控制台为准） | 语音识别/合成专用接口；与聊天共用 tp- Key；国内直连。 |
 
-### 代码（5 家：免费 1 / 试用 2 / 顶级 2）
+### 代码（7 家：免费 3 / 试用 2 / 顶级 2）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -269,6 +376,8 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | NVIDIA 代码模型（免费原型） | `poolside/laguna-xs-2.1`、`stepfun-ai/step-5-preview` | 免费/开源 | chat | 原型免费约 40 RPM，非生产用途 | 国内网络可用性以官方为准。 |
 | Anthropic Claude 代码（顶级·自备 Key） | `claude-sonnet-5-6` | 顶级·自备Key | chat | 无免费 API；约 $4/$20 每百万 token | 顶级付费，手动点选才调用。 |
 | OpenAI GPT 代码（顶级·自备 Key） | `gpt-6.2-sol` | 顶级·自备Key | chat | 无免费 API；按量计费 | 顶级付费，手动点选才调用。 |
+| 快手 KAT-Coder 代码（v0.7） | `kat-coder-air-v1`、`kat-coder-pro-v2.5` | 免费/开源 | chat | Air 长期免费；Pro 新用户约 2,000 万 tokens 体验 | 代码生成/仓库级改代码；model 可能是推理点 ID，以控制台为准；国内直连。 |
+| Kilo 免费代码模型（v0.7） | `kilo-auto/free`、`nvidia/nemotron-3.5-lightning:free` | 免费/开源 | chat | 免费模型轮换，约 200 次/小时/IP | ⚠️ 免费端点可能记录提示词；与聊天共用 Kilo Key（匿名亦可）。 |
 
 ### 推理（5 家：免费 2 / 试用 1 / 顶级 2）
 
@@ -321,7 +430,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | HeyGen 数字人（顶级·自备 Key） | `HeyGen Avatar IV` | 顶级·自备Key | media | 免费档 3 条/月带水印；API 需 Pro 档起 | 口型与表情梯队领先。 |
 | 硅基智能数字人（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 基础版约 ¥399/月起；型号以官网为准 | 国内服务器、中文优化。 |
 
-### 文档（4 家：免费 3 / 试用 0 / 顶级 1）
+### 文档（5 家：免费 4 / 试用 0 / 顶级 1）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -329,6 +438,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | MinerU 文档解析（开源自部署） | `MinerU` | 免费/开源 | local | 开源免费自部署，PDF 转 Markdown/表格 | 上海 AI 实验室开源。 |
 | PaddleOCR（开源自部署） | `PaddleOCR` | 免费/开源 | local | 开源免费自部署 | 百度开源。 |
 | Mistral OCR（顶级·自备 Key） | （设置里填模型 ID） | 顶级·自备Key | media | 按量计费；型号以官网为准（待核实） | 在设置里填官方 OCR 模型 ID。 |
+| 云知声 U2 OCR 文档（v0.7） | `U2-OCR` | 免费/开源 | media | U Plan Free 资源包内（积分口径以控制台为准） | OCR 专用接口；与聊天共用 tp- Key；国内直连。 |
 
 ### 翻译（4 家：免费 2 / 试用 2 / 顶级 0）
 
@@ -388,7 +498,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | 华为盘古气象（开源自部署） | `Pangu-Weather` | 免费/开源 | local | 开源权重自部署免费（许可见仓库） | 全球中期天气预报。 |
 | DeepMind GraphCast（开源自部署） | `GraphCast` | 免费/开源 | local | 开源权重自部署免费 | 需气象再分析数据输入。 |
 
-### 医疗法律金融（7 家：免费 4 / 试用 0 / 顶级 3）
+### 医疗法律金融（8 家：免费 4 / 试用 1 / 顶级 3）
 
 | 服务 | 模型 | 档位 | 接口 | 额度/价格 | 备注 |
 | --- | --- | --- | --- | --- | --- |
@@ -399,6 +509,7 @@ curl http://127.0.0.1:8000/api/providers  # 每家状态与目录（不含 key�
 | Google MedLM 医疗（顶级·企业） | `MedLM` | 顶级·自备Key | info | 暂无公开自助接入：企业医疗渠道 | 开源替代 MedGemma。 |
 | BloombergGPT 金融（暂无公开 API） | `BloombergGPT` | 顶级·自备Key | info | 暂无公开接入：仅彭博终端订阅内 | 开源替代 FinGPT。 |
 | Harvey 法律（暂无公开 API） | `Harvey` | 顶级·自备Key | info | 暂无公开自助接入：律所企业订阅 | 开源替代 DISC-LawLLM。 |
+| 百川医疗 Baichuan-M3（v0.7） | `Baichuan-M3-Plus` | 试用额度 | chat | 试用：新用户 ¥80 赠金内（3 个月） | 医疗大模型，仅供参考非诊断；与聊天共用百川 Key；国内直连。 |
 
 ### 端侧小模型（6 家：免费 6 / 试用 0 / 顶级 0）
 

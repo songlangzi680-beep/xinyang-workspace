@@ -67,6 +67,18 @@ def is_free_model(provider: Provider, model: str) -> bool:
         return "flash" in low  # 智谱只有 Flash 系列 ¥0
     if pid in ("openrouter", "nous"):
         return low.endswith(":free") or low == "openrouter/free"
+    if pid in ("kilo", "requesty"):
+        # 聚合网关免费/付费混排：只认带 free 标记的型号
+        return low.endswith((":free", "/free", "-free")) or low == "kilo-auto/free"
+    if pid == "zai":
+        return "flash" in low  # Z.ai 国际站只有 Flash 系列免费，旗舰付费
+    if pid == "streamlake":
+        return "air" in low  # 快手万擎只有 KAT-Coder-Air 长期免费
+    if pid in ("amd-token-factory", "dots", "sensenova", "ant-ling",
+               "unisound", "moark", "vercel", "llm7"):
+        # 免费池/积分/精选子集口径不一，接口不带价格：只认内置已核查名单，
+        # 未知型号拿不准不加入，避免误把付费模型当免费自动调用。
+        return False
     if pid == "siliconflow":
         # 硅基流动只有标价 ¥0 的小模型免费，接口不带价格：只认已知 ¥0 名单
         return False

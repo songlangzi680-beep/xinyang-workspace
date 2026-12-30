@@ -3,7 +3,7 @@
 路由：
 - GET  /                          聊天页面（聚合前台：模型目录 + 设置面板）
 - GET  /api/health                健康检查
-- GET  /api/providers             14 家状态 + 免费模型目录（不含 key）
+- GET  /api/providers             全部 provider 状态 + 免费模型目录（不含 key）
 - POST /api/chat                  {"message","provider","model"} -> 回复
                                   （含实际 provider/model、attempts、fallback）
 - GET  /api/settings/providers    设置面板数据（不含 key，只回 configured/来源）
@@ -11,7 +11,15 @@
 - POST /api/settings/clear        {"provider"} 清除网页保存的 key
 - DELETE /api/settings/key        {"provider"} 同上
 - POST /api/settings/test         {"provider","model"?} 最小请求测连通性
-- GET/POST /api/settings/persona   读取/保存「信仰」人设（名字/主人/风格）
+- GET/POST /api/settings/persona   读取/保存「光枢」人设（名字/主人/风格）
+- GET  /logo.png|/favicon.png     品牌标志
+- GET  /api/brand                 品牌信息（光枢 Agent）
+- GET  /api/catalog               模型目录（含自动发现）+ 更新日志
+- POST /api/catalog/refresh       刷新目录：发现新免费模型/下线/自动更换（本机）
+- GET  /api/code/languages|projects  代码工作台：语言与项目
+- POST /api/code/develop          {language,requirement,project} 生成+运行+修复（本机）
+- POST /api/code/run              {project,file,language} 运行文件（本机）
+- POST /api/code/file             {project,file,content?} 读/存文件（本机）
 - GET  /api/history|notes|todos|tools
 
 安全：/api/settings/* 只允许本机（loopback）访问——它能写入 API key，
@@ -26,7 +34,8 @@ from pathlib import Path
 
 from . import __version__
 from .agent import Agent
-from .providers import MODEL_GROUPS, GatewayError, model_catalog
+from .brand import BRAND
+from .providers import CATEGORIES, MODEL_GROUPS, PROVIDERS, GatewayError, model_catalog
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_BODY_BYTES = 64 * 1024
@@ -129,6 +138,52 @@ def handle_settings_persona_payload(agent: Agent, payload: object) -> tuple[int,
     return 200, {"ok": True, "persona": agent.persona}
 
 
+def handle_catalog_refresh_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    """刷新免费模型目录：已配置的家调 /models 发现新模型并自动更换首选。"""
+    return 200, agent.catalog.refresh_all(agent.gateway)
+
+
+def handle_code_develop_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    if not isinstance(payload, dict):
+        return 400, {"error": "请求体必须是 JSON 对象"}
+    try:
+        result = agent.codebench.develop(
+            str(payload.get("language") or ""),
+            str(payload.get("requirement") or ""),
+            str(payload.get("project") or "我的项目"))
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    return 200, result
+
+
+def handle_code_run_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    if not isinstance(payload, dict):
+        return 400, {"error": "请求体必须是 JSON 对象"}
+    try:
+        result = agent.codebench.run(
+            str(payload.get("project") or "我的项目"),
+            str(payload.get("file") or ""),
+            str(payload.get("language") or ""))
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    return 200, result
+
+
+def handle_code_file_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    if not isinstance(payload, dict):
+        return 400, {"error": "请求体必须是 JSON 对象"}
+    project = str(payload.get("project") or "我的项目")
+    filename = str(payload.get("file") or "")
+    try:
+        if isinstance(payload.get("content"), str):
+            return 200, agent.codebench.save_file(
+                project, filename, payload["content"])
+        return 200, {"project": project, "file": filename,
+                     "content": agent.codebench.read_file(project, filename)}
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+
+
 def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = f"XinyangAgent/{__version__}"
@@ -182,7 +237,7 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
             return False
 
         def log_message(self, format: str, *args) -> None:  # noqa: A002
-            print(f"[信仰 Agent] {self.address_string()} {format % args}")
+            print(f"[光枢 Agent] {self.address_string()} {format % args}")
 
         # ---------- 路由 ----------
         def do_GET(self) -> None:
@@ -193,27 +248,62 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                     self._send_html(index.read_text(encoding="utf-8"))
                 else:
                     self._send_json(500, {"error": "聊天页面文件缺失"})
+            elif path in ("/logo.png", "/favicon.png"):
+                asset = WEB_DIR / path.lstrip("/")
+                body = None
+                if asset.exists():
+                    body = asset.read_bytes()
+                else:
+                    # 仓库里以 .b64 文本保存品牌图，克隆后无 png 时解码兜底
+                    import base64
+
+                    encoded = WEB_DIR / (path.lstrip("/") + ".b64")
+                    if encoded.exists():
+                        body = base64.b64decode(encoded.read_text(encoding="ascii"))
+                if body is not None:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(body)
+                else:
+                    self._send_json(404, {"error": "品牌标志文件缺失"})
+            elif path == "/api/brand":
+                self._send_json(200, {"brand": BRAND, "version": __version__})
+            elif path == "/api/catalog":
+                self._send_json(200, {
+                    "catalog": agent.catalog.catalog(),
+                    **agent.catalog.status(),
+                })
+            elif path == "/api/code/languages":
+                self._send_json(200, {"languages": agent.codebench.languages()})
+            elif path == "/api/code/projects":
+                self._send_json(200, {"projects": agent.codebench.list_projects()})
             elif path == "/api/health":
                 count = agent.gateway.configured_count
                 self._send_json(200, {
                     "status": "ok",
-                    "name": "信仰 Agent",
+                    "name": BRAND["name"],
+                    "slogan": BRAND["slogan"],
                     "version": __version__,
                     "llm_configured": count > 0,
                     "providers_configured": count,
-                    "total_providers": 14,
-                    "total_models": len(model_catalog()),
+                    "total_providers": len(PROVIDERS),
+                    "total_models": len(agent.catalog.catalog()),
                     "mode": "gateway" if count > 0 else "mock",
                     "persona": agent.persona,
                 })
             elif path == "/api/providers":
-                catalog = model_catalog()
+                catalog = agent.catalog.catalog()
                 self._send_json(200, {
                     "providers": agent.gateway.status_list(),
                     "configured_count": agent.gateway.configured_count,
+                    "total_providers": len(PROVIDERS),
                     "order": agent.gateway.order,
                     "default_selection": agent.gateway.default_selection,
                     "groups": list(MODEL_GROUPS),
+                    "categories": list(CATEGORIES),
                     "catalog": catalog,
                     "total_models": len(catalog),
                     "persona": agent.persona,
@@ -225,6 +315,7 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                     "providers": agent.gateway.settings_status(),
                     "configured_count": agent.gateway.configured_count,
                     "groups": list(MODEL_GROUPS),
+                    "categories": list(CATEGORIES),
                     "persona": agent.persona,
                     "note": "Key 只保存在本机 data/config.json，接口不回传明文；"
                             "环境变量里的 Key 优先。仅本地使用，不要暴露公网。",
@@ -252,16 +343,25 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                 "/api/settings/clear": handle_settings_clear_payload,
                 "/api/settings/test": handle_settings_test_payload,
                 "/api/settings/persona": handle_settings_persona_payload,
+                "/api/catalog/refresh": handle_catalog_refresh_payload,
+                "/api/code/develop": handle_code_develop_payload,
+                "/api/code/run": handle_code_run_payload,
+                "/api/code/file": handle_code_file_payload,
             }
             handler = handlers.get(path)
             if handler is None:
                 self._send_json(404, {"error": f"未找到路径：{path}"})
                 return
-            if path.startswith("/api/settings/") and not self._require_loopback():
+            if path.startswith(("/api/settings/", "/api/catalog/", "/api/code/")) \
+                    and not self._require_loopback():
                 return
-            payload = self._read_json_body()
-            if payload is None:
-                return
+            if path == "/api/catalog/refresh" and not int(
+                    self.headers.get("Content-Length") or 0):
+                payload = {}
+            else:
+                payload = self._read_json_body()
+                if payload is None:
+                    return
             status, data = handler(agent, payload)
             self._send_json(status, data)
 

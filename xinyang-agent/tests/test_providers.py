@@ -20,11 +20,15 @@ from xinyang_agent.providers import (
 from xinyang_agent.server import handle_chat_payload
 
 FREE_IDS = [
-    "bigmodel", "modelscope", "siliconflow",          # 国内真免费
+    "bigmodel", "longcat", "modelscope", "siliconflow", "spark",  # 国内真免费
     "openrouter", "groq", "cloudflare", "sambanova",  # 国际真免费
-    "cohere", "nvidia", "gemini",
+    "cohere", "nvidia", "ovh", "nous", "gemini",
 ]
-TRIAL_IDS = ["dashscope", "ark", "tokenhub", "moonshot"]
+TRIAL_IDS = ["dashscope", "ark", "tokenhub", "moonshot",
+             "qianfan", "minimax", "scaleway", "cerebras"]
+PREMIUM_IDS = ["openai", "anthropic", "gemini-pro", "xai", "deepseek",
+               "qwen-max", "glm-flagship", "kimi-flagship", "minimax-flagship",
+               "doubao", "ernie-flagship", "hunyuan-flagship", "mistral", "llama"]
 
 
 def ok_transport(reply="免费模型的回复", calls=None):
@@ -37,27 +41,32 @@ def ok_transport(reply="免费模型的回复", calls=None):
 
 class RegistryTest(unittest.TestCase):
     def test_default_order_cn_free_then_intl_free_then_trial(self):
-        self.assertEqual(list(DEFAULT_ORDER), FREE_IDS + TRIAL_IDS)
+        chat_ids = FREE_IDS + TRIAL_IDS + PREMIUM_IDS
+        self.assertEqual(list(DEFAULT_ORDER[:len(chat_ids)]), chat_ids)
+        self.assertGreater(len(DEFAULT_ORDER), len(chat_ids))  # v0.6 全类别
 
     def test_tier_classification(self):
         for pid in FREE_IDS:
             self.assertEqual(PROVIDERS_BY_ID[pid].tier, "free", pid)
         for pid in TRIAL_IDS:
             self.assertEqual(PROVIDERS_BY_ID[pid].tier, "trial", pid)
+        for pid in PREMIUM_IDS:
+            self.assertEqual(PROVIDERS_BY_ID[pid].tier, "premium", pid)
 
     def test_regions(self):
-        for pid in ("bigmodel", "modelscope", "siliconflow",
-                    "dashscope", "ark", "tokenhub", "moonshot"):
+        for pid in ("bigmodel", "longcat", "modelscope", "siliconflow", "spark",
+                    "dashscope", "ark", "tokenhub", "moonshot", "qianfan", "minimax"):
             self.assertEqual(PROVIDERS_BY_ID[pid].region, "CN", pid)
         for pid in ("openrouter", "groq", "cloudflare", "sambanova",
-                    "cohere", "nvidia", "gemini"):
+                    "cohere", "nvidia", "ovh", "nous", "gemini",
+                    "scaleway", "cerebras"):
             self.assertEqual(PROVIDERS_BY_ID[pid].region, "INTL", pid)
 
     def test_no_paid_only_providers_in_registry(self):
         names = " ".join(p.name for p in PROVIDERS).lower()
         ids = {p.id for p in PROVIDERS}
-        for banned in ("deepseek", "minimax", "stepfun", "mistral",
-                       "together", "huggingface", "openai", "anthropic",
+        for banned in ("stepfun",
+                       "together", "huggingface",
                        "github"):
             self.assertNotIn(banned, ids)
             self.assertNotIn(banned, names)
@@ -68,7 +77,8 @@ class RegistryTest(unittest.TestCase):
             self.assertTrue(p.api_key_env.endswith(("_API_KEY", "_API_TOKEN")), p.id)
             self.assertTrue(p.model_env.endswith("_MODEL"), p.id)
             self.assertTrue(p.free_quota, p.id)
-            self.assertTrue(p.base_url.startswith("https://"), p.id)
+            if p.api_kind == "chat":
+                self.assertTrue(p.base_url.startswith("https://"), p.id)
             self.assertTrue(p.signup_url.startswith("https://"), p.id)
 
     def test_gemini_region_warning(self):
@@ -381,7 +391,7 @@ class AgentGatewayTest(unittest.TestCase):
         agent.handle_message("记住：我喜欢喝乌龙茶")
         agent.handle_message("帮我规划周末")
         system = seen["messages"][0]["content"]
-        self.assertIn("信仰", system)
+        self.assertIn("光枢", system)
         self.assertIn("lele", system)
         self.assertIn("乌龙茶", system)
 

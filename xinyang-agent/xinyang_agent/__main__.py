@@ -21,13 +21,13 @@ def main() -> None:
         mode = f"免费模型网关（已配置 {gateway.configured_count} 家：{names}）"
     else:
         mode = "本地演示（mock）——打开页面点「⚙️ 设置」，免费领一个智谱 Key 粘贴进来就能聊"
-    print(f"✨ 信仰 Agent 已启动：http://{config.host}:{config.port}")
+    print(f"✨ 光枢 Agent 已启动：http://{config.host}:{config.port}")
     print(f"   模式：{mode}｜数据库：{config.db_path}")
     print("   按 Ctrl+C 停止")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n信仰 Agent 已停止，再见，lele。")
+        print("\n光枢 Agent 已停止，再见，lele。")
     finally:
         server.server_close()
         memory.close()

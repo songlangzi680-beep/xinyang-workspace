@@ -22,15 +22,16 @@ class LLMError(RuntimeError):
 
 class LLMClient:
     def __init__(self, api_key: str = "", base_url: str = "", model: str = "",
-                 timeout: float = 60.0):
+                 timeout: float = 60.0, allow_anonymous: bool = False):
         self.api_key = (api_key or "").strip()
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.model = (model or "gpt-4o-mini").strip()
         self.timeout = timeout
+        self.allow_anonymous = allow_anonymous  # 匿名免费端点（如 OVH）：不发真实 key
 
     @property
     def is_configured(self) -> bool:
-        return bool(self.api_key)
+        return bool(self.api_key) or self.allow_anonymous
 
     def chat(self, messages: list[dict]) -> str:
         """发送一轮对话，返回助手文本。失败时抛 LLMError。"""
@@ -45,7 +46,8 @@ class LLMClient:
             method="POST",
             headers={
                 "Content-Type": "application/json; charset=utf-8",
-                "Authorization": f"Bearer {self.api_key}",
+                **({} if self.allow_anonymous and self.api_key in ("", "anonymous")
+                   else {"Authorization": f"Bearer {self.api_key}"}),
             },
         )
         try:

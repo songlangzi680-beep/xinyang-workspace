@@ -1,5 +1,5 @@
 """v0.3 聚合前台测试：模型目录、网页一键配置、指定模型、fallback 信息、
-信仰人设。全部假传输层 + 临时目录，不发真实请求、不留真实 key。"""
+光枢人设。全部假传输层 + 临时目录，不发真实请求、不留真实 key。"""
 import json
 import os
 import stat
@@ -40,20 +40,22 @@ def ok_transport(reply="好的", calls=None):
 
 class CatalogTest(unittest.TestCase):
     def test_groups(self):
-        self.assertEqual(MODEL_GROUPS, ("国内免费", "国际免费", "试用额度"))
-        for pid in ("bigmodel", "modelscope", "siliconflow"):
+        self.assertEqual(MODEL_GROUPS, ("国内免费", "国际免费", "试用额度", "顶级模型（自备 Key）"))
+        for pid in ("bigmodel", "longcat", "modelscope", "siliconflow", "spark"):
             self.assertEqual(PROVIDERS_BY_ID[pid].group, "国内免费", pid)
         for pid in ("openrouter", "groq", "cloudflare", "sambanova",
-                    "cohere", "nvidia", "gemini"):
+                    "cohere", "nvidia", "ovh", "nous", "gemini"):
             self.assertEqual(PROVIDERS_BY_ID[pid].group, "国际免费", pid)
-        for pid in ("dashscope", "ark", "tokenhub", "moonshot"):
+        for pid in ("dashscope", "ark", "tokenhub", "moonshot", "qianfan", "minimax", "scaleway", "cerebras"):
             self.assertEqual(PROVIDERS_BY_ID[pid].group, "试用额度", pid)
 
     def test_catalog_models_per_provider(self):
         expected = {
             "bigmodel": ["glm-4.7-flash", "glm-4-flash-250414", "glm-4.6v-flash"],
             "modelscope": ["Qwen/Qwen3.8-27B", "ZhipuAI/GLM-5.2",
-                           "deepseek-ai/DeepSeek-V4.1-Flash", "MiniMax/MiniMax-M3"],
+                           "deepseek-ai/DeepSeek-V4.1-Flash", "MiniMax/MiniMax-M3",
+                           "nex-agi/Nex-N2.5-Pro", "PaddlePaddle/ERNIE-4.5-300B-A47B-PT",
+                           "meituan-longcat/LongCat-Flash-Lite"],
             "siliconflow": ["Qwen/Qwen3-8B", "Qwen/Qwen2.5-7B-Instruct",
                             "Qwen/Qwen3.5-4B", "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
                             "THUDM/GLM-4-9B-0414"],
@@ -68,19 +70,21 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("openrouter/free", PROVIDERS_BY_ID["openrouter"].catalog_models())
         self.assertTrue(any(m.endswith(":free")
                             for m in PROVIDERS_BY_ID["openrouter"].catalog_models()))
-        # 需控制台选模型的几家目录为空（前台提示在设置里填）
-        for pid in ("nvidia", "ark", "tokenhub"):
+        # 需控制台选模型的家目录为空（前台提示在设置里填）
+        for pid in ("ark",):
             self.assertEqual(PROVIDERS_BY_ID[pid].catalog_models(), [], pid)
 
     def test_catalog_total_and_free_classification(self):
         catalog = model_catalog()
-        self.assertEqual(len(catalog), 29)
+        self.assertEqual(len(catalog), 251)
         for entry in catalog:
             self.assertIn(entry["group"], MODEL_GROUPS)
-            # 试用组之外的都必须是真免费
-            if entry["group"] != "试用额度":
+            # 免费组必须是真免费；顶级组必须标注 premium
+            if entry["group"] in ("国内免费", "国际免费"):
                 self.assertEqual(entry["tier"], "free", entry)
-        self.assertEqual(len(PROVIDERS), 14)
+            if entry["group"] == "顶级模型（自备 Key）":
+                self.assertEqual(entry["tier"], "premium", entry)
+        self.assertEqual(len(PROVIDERS), 172)
 
     def test_status_includes_models_and_group_without_key(self):
         gateway = ModelGateway(env={"BIGMODEL_API_KEY": FAKE_KEY})
@@ -177,14 +181,14 @@ class GatewaySettingsTest(unittest.TestCase):
     def test_save_unknown_provider_rejected(self):
         gateway = self.make_gateway()
         with self.assertRaises(ValueError):
-            gateway.save_key("deepseek", FAKE_KEY)
+            gateway.save_key("not-a-provider", FAKE_KEY)
 
     def test_settings_status_never_leaks_key(self):
         gateway = self.make_gateway(env={"GROQ_API_KEY": FAKE_KEY})
         gateway.save_key("bigmodel", FAKE_KEY)
         blob = json.dumps(gateway.settings_status(), ensure_ascii=False)
         self.assertNotIn(FAKE_KEY, blob)
-        self.assertEqual(len(gateway.settings_status()), 14)
+        self.assertEqual(len(gateway.settings_status()), 172)
 
     def test_specified_model_chat(self):
         calls = []
@@ -282,10 +286,10 @@ class PersonaTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_default_persona_is_xinyang_for_lele(self):
-        self.assertEqual(DEFAULT_PERSONA["name"], "信仰")
+        self.assertEqual(DEFAULT_PERSONA["name"], "光枢")
         self.assertEqual(DEFAULT_PERSONA["owner"], "lele")
         prompt = build_system_prompt()
-        self.assertIn("信仰", prompt)
+        self.assertIn("光枢", prompt)
         self.assertIn("lele", prompt)
         self.assertIn("先做事再汇报", prompt)
         self.assertIn("免费大模型网关", prompt)
@@ -304,7 +308,7 @@ class PersonaTest(unittest.TestCase):
         agent.handle_message("记住：我喜欢喝乌龙茶")
         agent.handle_message("帮我规划周末")
         system = seen["messages"][0]["content"]
-        self.assertIn("你是「信仰」", system)
+        self.assertIn("你是「光枢」", system)
         self.assertIn("乌龙茶", system)
 
     def test_persona_save_read_and_effective_immediately(self):
@@ -312,7 +316,7 @@ class PersonaTest(unittest.TestCase):
                                transport=ok_transport(),
                                settings_store=self.store)
         agent = Agent(memory=self.memory, gateway=gateway)
-        self.assertEqual(agent.persona["name"], "信仰")
+        self.assertEqual(agent.persona["name"], "光枢")
         status, data = handle_settings_persona_payload(agent, {
             "name": "小信", "owner": "lele", "style": "更活泼一点，多用短句。",
         })
@@ -330,7 +334,7 @@ class PersonaTest(unittest.TestCase):
 
     def test_merge_persona_ignores_blank_and_unknown(self):
         merged = merge_persona({"name": "  ", "evil": "x", "style": "新风格"})
-        self.assertEqual(merged["name"], "信仰")
+        self.assertEqual(merged["name"], "光枢")
         self.assertEqual(merged["style"], "新风格")
         self.assertNotIn("evil", merged)
 

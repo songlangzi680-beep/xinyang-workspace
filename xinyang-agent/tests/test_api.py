@@ -65,8 +65,8 @@ class HttpApiTest(unittest.TestCase):
         self.assertEqual(content_type, "application/json")
         data = json.loads(body)
         self.assertEqual(data["status"], "ok")
-        self.assertEqual(data["name"], "信仰 Agent")
-        self.assertEqual(data["version"], "0.3.0")
+        self.assertEqual(data["name"], "光枢 Agent")
+        self.assertEqual(data["version"], "0.6.0")
         self.assertFalse(data["llm_configured"])
         self.assertEqual(data["providers_configured"], 0)
         self.assertEqual(data["mode"], "mock")
@@ -75,7 +75,7 @@ class HttpApiTest(unittest.TestCase):
         status, content_type, body = self._get("/")
         self.assertEqual(status, 200)
         self.assertEqual(content_type, "text/html")
-        self.assertIn("信仰 Agent", body)
+        self.assertIn("光枢 Agent", body)
 
     def test_chat_round_trip_utf8(self):
         payload = json.dumps(
@@ -114,10 +114,12 @@ class HttpApiTest(unittest.TestCase):
         self.assertIn("bigmodel", ids)      # 国内真免费
         self.assertIn("openrouter", ids)    # 国际真免费
         self.assertIn("dashscope", ids)     # 试用额度
-        self.assertNotIn("deepseek", ids)   # 无免费 API，不接入
+        self.assertIn("deepseek", ids)      # 顶级自备 Key 分组（非免费）
+        self.assertEqual(len(data["categories"]), 31)
         for provider in data["providers"]:
-            self.assertFalse(provider["configured"])
-            self.assertIn(provider["tier"], ("free", "trial"))
+            if provider["api_kind"] != "local":  # 开源本地类无需 Key
+                self.assertFalse(provider["configured"])
+            self.assertIn(provider["tier"], ("free", "trial", "premium"))
             self.assertNotIn("api_key", provider)
 
     def test_unknown_path_404(self):

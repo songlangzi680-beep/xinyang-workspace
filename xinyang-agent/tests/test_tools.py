@@ -42,7 +42,7 @@ class ToolsTest(unittest.TestCase):
         registry = ToolRegistry()
         registry.register(Tool("echo", "原样返回", lambda text: text))
         self.assertIn("echo", registry)
-        self.assertEqual(registry.call("echo", text="信仰"), "信仰")
+        self.assertEqual(registry.call("echo", text="光枢"), "光枢")
 
 
 if __name__ == "__main__":

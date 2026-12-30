@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import re
 
+from .catalog import ModelCatalog
+from .codebench import CodeBench
 from .llm import LLMClient, LLMError
 from .memory import Memory
 from .persona import build_system_prompt, merge_persona
 from .providers import GatewayError, ModelGateway
 from .tools import ToolRegistry, create_default_tools
 
-# 系统提示词由 persona.py 的「信仰」人设生成；用户在设置里改人设后
+# 系统提示词由 persona.py 的「光枢」人设生成；用户在设置里改人设后
 # 每次调用现生成、立即生效。此常量是默认人设版，兼容旧引用。
 SYSTEM_PROMPT = build_system_prompt()
 
@@ -35,7 +37,9 @@ _LIST_MEMORIES_HINTS = ("你记得什么", "我的记忆", "记住了什么", "�
 class Agent:
     def __init__(self, memory: Memory, llm: LLMClient | None = None,
                  tools: ToolRegistry | None = None,
-                 gateway: ModelGateway | None = None):
+                 gateway: ModelGateway | None = None,
+                 catalog: ModelCatalog | None = None,
+                 codebench: CodeBench | None = None):
         self.memory = memory
         self.tools = tools or create_default_tools(memory)
         if gateway is not None:
@@ -55,6 +59,11 @@ class Agent:
             self.gateway = ModelGateway(env={})
         else:
             self.gateway = ModelGateway()
+        # v0.4：模型目录自动更新 + 自主研发代码工作台
+        self.catalog = catalog or ModelCatalog()
+        if self.gateway.catalog is None:
+            self.gateway.catalog = self.catalog
+        self.codebench = codebench or CodeBench(gateway=self.gateway)
         # 兼容旧属性：是否已配置任意大模型
         self.llm = llm or LLMClient(
             api_key="gateway-configured" if self.gateway.is_configured else ""  # 仅兼容旧属性的占位标记，不是真 key
@@ -62,7 +71,7 @@ class Agent:
 
     @property
     def persona(self) -> dict:
-        """当前生效的人设：默认「信仰」+ 本地设置覆盖（现读，保存即生效）。"""
+        """当前生效的人设：默认「光枢」+ 本地设置覆盖（现读，保存即生效）。"""
         store = getattr(self.gateway, "settings_store", None)
         saved = store.get_persona() if store is not None else {}
         return merge_persona(saved)

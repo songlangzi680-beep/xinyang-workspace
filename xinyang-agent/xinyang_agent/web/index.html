@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>信仰 Agent · lele 的个人智能体</title>
+<title>光枢 Agent · lele 的个人智能体</title>
+<link rel="icon" href="/favicon.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -32,11 +33,11 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
          background: #c3c9d9; margin-right: 5px; }
   .dot.ok { background: #2fbf71; }
-  #settingsBtn {
+  #settingsBtn, #codeBtn, #updatesBtn {
     border: 1px solid #d7ddef; background: #fff; color: #3b5bdb; flex: none;
     padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
   }
-  #settingsBtn:hover { background: #edf1fd; }
+  #settingsBtn:hover, #codeBtn:hover, #updatesBtn:hover { background: #edf1fd; }
   #banner {
     display: none; margin: 12px 16px 0; padding: 12px 16px; border-radius: 14px;
     background: #fff7e0; border: 1px solid #f0d48a; font-size: 14px; line-height: 1.6;
@@ -109,6 +110,41 @@
     border-radius: 12px; font-size: 15px; cursor: pointer;
   }
   #send:disabled { opacity: .55; cursor: default; }
+  .avatar { object-fit: cover; }
+  #splash {
+    position: absolute; inset: 0; z-index: 60; background: #12275c;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; color: #f6d488;
+    transition: opacity .6s; text-align: center; padding: 24px;
+  }
+  #splash img { width: 132px; height: 132px; border-radius: 28px; }
+  .splash-name { font-size: 28px; font-weight: 800; letter-spacing: 2px; }
+  .splash-slogan { font-size: 14px; color: #c9d4f2; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  .overlay {
+    display: none; position: absolute; inset: 0;
+    background: rgba(18,39,92,.45); z-index: 40;
+  }
+  .overlay.open { display: block; }
+  .side-panel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 96%);
+    background: #f7f8fc; overflow-y: auto; padding: 18px;
+  }
+  .side-panel h2 { font-size: 18px; margin: 8px 0; }
+  .side-panel h3 { font-size: 15px; margin: 18px 0 8px; }
+  .side-panel .sub { font-size: 13px; color: #7a8199; line-height: 1.7; }
+  .side-panel label { display: block; font-size: 13px; margin: 12px 0; }
+  .side-panel select, .side-panel input, .side-panel textarea {
+    width: 100%; margin-top: 6px; padding: 10px; border: 1px solid #d7ddef;
+    border-radius: 10px; font-family: inherit; font-size: 14px;
+  }
+  .side-panel pre {
+    background: #12275c; color: #eaf0ff; padding: 12px; border-radius: 12px;
+    overflow-x: auto; font-size: 12.5px; line-height: 1.6; margin: 10px 0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .log-row { background: #fff; border: 1px solid #e6e9f2; border-radius: 10px;
+             padding: 9px 12px; margin: 8px 0; font-size: 13px; line-height: 1.6; }
   /* 设置面板 */
   #settingsOverlay {
     display: none; position: absolute; inset: 0; background: rgba(27,35,64,.45);
@@ -154,12 +190,14 @@
 <body>
 <div class="app">
   <header>
-    <div class="avatar">✨</div>
+    <img class="avatar" src="/logo.png" alt="光枢 Agent 品牌标志">
     <div>
-      <h1 id="personaName">信仰</h1>
+      <h1 id="personaName">光枢</h1>
       <p id="personaSub">lele 的个人智能体 · 愿每一次记录，都有光</p>
     </div>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">连接中…</span></div>
+    <button id="codeBtn" type="button">💻 代码</button>
+    <button id="updatesBtn" type="button">🔄 模型更新</button>
     <button id="settingsBtn" type="button">⚙️ 设置</button>
   </header>
 
@@ -170,7 +208,7 @@
   <div class="modelbar">
     <button id="modelBtn" type="button">
       <span id="modelBtnText">🤖 自动选择（免费优先，自动切换）</span>
-      <span class="hint" id="modelBtnHint">点开看全部免费模型 ▾</span>
+      <span class="hint" id="modelBtnHint">点开看全部模型（免费优先） ▾</span>
     </button>
     <div id="modelPanel">
       <input id="modelSearch" type="search" placeholder="🔍 搜索模型或服务商，如 glm、qwen、groq…">
@@ -186,9 +224,49 @@
   </div>
 
   <form id="form">
-    <textarea id="input" rows="1" placeholder="和信仰说点什么…例如：记一下：明天去看日出"></textarea>
+    <textarea id="input" rows="1" placeholder="和光枢说点什么…例如：记一下：明天去看日出"></textarea>
     <button id="send" type="submit">发送</button>
   </form>
+
+  <div id="splash">
+    <img src="/logo.png" alt="光枢 Agent">
+    <div class="splash-name">光枢 Agent</div>
+    <div class="splash-slogan">愿每一次记录，都有光；每一次出发，都有方向。</div>
+  </div>
+
+  <div id="codeOverlay" class="overlay">
+    <div class="side-panel">
+      <button class="btn" id="closeCode" type="button">关闭 ✕</button>
+      <h2>💻 自主研发 · 代码工作台</h2>
+      <p class="sub">选语言、说需求，光枢生成代码、本地运行、报错自动修复。
+      配置免费模型 Key 后由大模型按需求生成；没 Key 时用模板脚手架。</p>
+      <label>语言 <select id="codeLang"></select></label>
+      <label>项目名 <input id="codeProject" value="我的项目"></label>
+      <label>需求 <textarea id="codeReq" rows="3"
+        placeholder="例如：写一个猜数字小游戏 / 计算器 / 抓取网页标题"></textarea></label>
+      <button class="btn primary" id="codeGo" type="button">🚀 生成并运行</button>
+      <div id="codeResult"></div>
+      <h3>我的项目</h3>
+      <div id="codeProjects">正在读取…</div>
+    </div>
+  </div>
+
+  <div id="updatesOverlay" class="overlay">
+    <div class="side-panel">
+      <button class="btn" id="closeUpdates" type="button">关闭 ✕</button>
+      <h2>🔄 免费大模型自动更新</h2>
+      <p class="sub">配置了 Key 的服务会去查最新模型：新的强大免费模型自动加入
+      自动选择，失效模型自动下线更换。付费模型不会加入。</p>
+      <button class="btn primary" id="refreshCatalog" type="button">立即刷新模型目录</button>
+      <div id="catalogSummary"></div>
+      <h3>更新日志</h3>
+      <div id="changelog">正在读取…</div>
+      <h3>训练自己的「光枢大模型」</h3>
+      <p class="sub">免费显卡渠道与训练步骤见项目 docs/FREE_GPU_TRAINING.md
+      与 docs/TRAINING.md；训练好后设置 GUANGSHU_LOCAL_BASE_URL 即可接入
+      自动选择（自己的模型优先）。</p>
+    </div>
+  </div>
 
   <div id="settingsOverlay">
     <div id="settingsPanel">
@@ -213,8 +291,9 @@ const modelSearch = document.getElementById('modelSearch');
 const bannerEl = document.getElementById('banner');
 
 let providers = [];          // /api/providers 的 providers
-let groups = ['国内免费', '国际免费', '试用额度'];
-let persona = { name: '信仰', owner: 'lele', style: '' };
+let groups = ['国内免费', '国际免费', '试用额度', '顶级模型（自备 Key）'];
+let categories = ['聊天'];  // 类别分组，服务端下发全 31 类
+let persona = { name: '光枢', owner: 'lele', style: '' };
 let selection = { provider: 'auto', model: null, label: '🤖 自动选择（免费优先，自动切换）' };
 
 function el(tag, className, text) {
@@ -321,41 +400,57 @@ function modelRow(provider, model, label, badgeText, badgeClass, configured) {
   return row;
 }
 
+function badgeFor(p) {
+  if (p.api_kind === 'info') return ['暂无公开API', 'off'];
+  if (p.api_kind === 'local') return ['开源/本地免费', 'free'];
+  if (!p.configured) return ['未配置', 'off'];
+  if (p.tier === 'premium') return ['顶级·自备Key付费', 'trial'];
+  if (p.tier === 'trial') return ['试用额度', 'trial'];
+  return ['免费', 'free'];
+}
+
 function renderModelList(filter) {
   const q = (filter || '').trim().toLowerCase();
   modelList.replaceChildren();
   modelList.appendChild(modelRow('auto', null,
     '🤖 自动选择（免费优先，自动切换）', '推荐', 'on', true));
   modelList.appendChild(modelRow('mock', null, '🏠 本地演示（mock，不用 Key）', '', '', true));
-  groups.forEach((group) => {
-    const inGroup = providers.filter((p) => p.group === group);
-    let groupNode = null;
-    inGroup.forEach((p) => {
-      const models = (p.models && p.models.length) ? p.models
-        : (p.model ? [p.model] : []);
-      const matched = models.filter((m) =>
-        !q || m.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) ||
-        p.id.includes(q));
-      const showPlaceholder = !models.length && (!q || p.name.toLowerCase().includes(q));
-      if (!matched.length && !showPlaceholder) return;
-      if (!groupNode) {
-        groupNode = el('div', 'group-title', group);
-        modelList.appendChild(groupNode);
-      }
-      const title = el('div', 'provider-title');
-      title.appendChild(el('span', null, p.name));
-      title.appendChild(el('span', 'quota', p.free_quota || ''));
-      modelList.appendChild(title);
-      if (showPlaceholder) {
-        modelList.appendChild(modelRow(p.id, null,
-          '（在设置里填模型 ID）', p.configured ? '已配置' : '未配置',
-          p.configured ? 'on' : 'off', p.configured));
-      }
-      matched.forEach((m) => {
-        const badge = !p.configured ? '未配置'
-          : (p.tier === 'trial' ? '试用额度' : '免费');
-        const badgeClass = !p.configured ? 'off' : (p.tier === 'trial' ? 'trial' : 'free');
-        modelList.appendChild(modelRow(p.id, m, m, badge, badgeClass, p.configured));
+  categories.forEach((category) => {
+    let catNode = null;
+    groups.forEach((group) => {
+      const inGroup = providers.filter(
+        (p) => p.group === group && (p.category || '聊天') === category);
+      let groupNode = null;
+      inGroup.forEach((p) => {
+        const models = (p.models && p.models.length) ? p.models
+          : (p.model ? [p.model] : []);
+        const matched = models.filter((m) =>
+          !q || m.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) ||
+          p.id.includes(q) || category.includes(q));
+        const showPlaceholder = !models.length &&
+          (!q || p.name.toLowerCase().includes(q) || category.includes(q));
+        if (!matched.length && !showPlaceholder) return;
+        if (!catNode) {
+          catNode = el('div', 'group-title', '📂 ' + category + '类');
+          modelList.appendChild(catNode);
+        }
+        if (!groupNode) {
+          groupNode = el('div', 'provider-title', group);
+          modelList.appendChild(groupNode);
+        }
+        const title = el('div', 'provider-title');
+        title.appendChild(el('span', null, p.name));
+        title.appendChild(el('span', 'quota', p.free_quota || ''));
+        modelList.appendChild(title);
+        const [badge, badgeClass] = badgeFor(p);
+        const clickable = p.configured && p.api_kind === 'chat';
+        if (showPlaceholder) {
+          modelList.appendChild(modelRow(p.id, null,
+            '（在设置里填模型 ID）', badge, badgeClass, clickable));
+        }
+        matched.forEach((m) => {
+          modelList.appendChild(modelRow(p.id, m, m, badge, badgeClass, clickable));
+        });
       });
     });
   });
@@ -389,10 +484,10 @@ function applyStatus(data) {
   const totalModels = data.total_models || 0;
   document.getElementById('dot').classList.add('ok');
   document.getElementById('statusText').textContent =
-    persona.name + ' · 自动选择免费模型 · 已配置 ' + count + '/14 家' +
+    persona.name + ' · 自动选择免费模型 · 已配置 ' + count + '/' + (data.total_providers || providers.length || 36) + ' 家' +
     (totalModels ? ' · 共 ' + totalModels + ' 个模型' : '');
   document.getElementById('modelBtnHint').textContent =
-    '已配置 ' + count + ' 家 · 点开看全部免费模型 ▾';
+    '已配置 ' + count + ' 家 · 点开看全部模型（免费优先） ▾';
   if (count === 0) {
     bannerEl.replaceChildren();
     bannerEl.appendChild(el('span', null,
@@ -418,6 +513,7 @@ async function loadProviders() {
     const data = await resp.json();
     providers = data.providers || [];
     groups = data.groups || groups;
+    categories = data.categories || categories;
     if (data.persona) persona = data.persona;
     applyPersona();
     applyStatus(data);
@@ -444,6 +540,7 @@ async function openSettings(focusProvider) {
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || resp.status);
     if (data.persona) persona = data.persona;
+    categories = data.categories || categories;
     renderSettings(data.providers || []);
     if (focusProvider) {
       const card = document.getElementById('card-' + focusProvider);
@@ -521,7 +618,426 @@ function providerCard(p) {
   const title = el('h3');
   title.appendChild(el('span', null, p.name));
   title.appendChild(el('span', 'badge ' + (p.tier === 'trial' ? 'trial' : 'free'),
-    p.tier === 'trial' ? '试用额度' : '免费'));
+    p.tier === 'premium' ? '顶级·自备Key付费' : p.tier === 'trial' ? '试用额度' : '免费'));
+  if (p.configured) {
+    title.appendChild(el('span', 'badge on',
+      '已配置' + (p.key_source === 'env' ? '（环境变量）'
+        : p.key_source === 'file' ? '（网页保存）' : '')));
+  } else {
+    title.appendChild(el('span', 'badge off', '未配置'));
+  }
+  card.appendChild(title);
+  card.appendChild(el('p', 'quota', '🆓 ' + (p.free_quota || '')));
+  if (p.models && p.models.length) {
+    card.appendChild(el('p', 'notes', '模型：' + p.models.join('、')));
+  }
+  if (p.notes) card.appendChild(el('p', 'notes', p.notes));
+  if (p.key_source === 'env') {
+    card.appendChild(el('p', 'notes',
+      '当前用的是环境变量 ' + p.api_key_env + '（优先于网页保存，网页改动不会覆盖它）。'));
+  }
+
+  const keyLabel = el('label', null, 'API Key（' + p.api_key_env + '）');
+  const keyInput = el('input');
+  keyInput.type = 'password';
+  keyInput.autocomplete = 'off';
+  keyInput.placeholder = p.configured ? '已配置，粘贴新 Key 可替换' : '把免费领到的 Key 粘贴到这里';
+  card.append(keyLabel, keyInput);
+
+  const extraInputs = {};
+  (p.extra_env || []).forEach((name) => {
+    card.appendChild(el('label', null, name + '（必填）'));
+    const input = el('input');
+    input.autocomplete = 'off';
+    input.placeholder = '粘贴 ' + name;
+    extraInputs[name] = input;
+    card.appendChild(input);
+  });
+
+  card.appendChild(el('label', null,
+    p.needs_model ? '模型 ID（必填，在官网控制台选好后填）' : '模型（可选，留空用默认 ' + (p.default_model || '') + '）'));
+  const modelInput = el('input');
+  modelInput.autocomplete = 'off';
+  modelInput.placeholder = p.needs_model ? '例如控制台给的模型 ID' : (p.model || p.default_model || '');
+  card.appendChild(modelInput);
+
+  const actions = el('div', 'actions');
+  if (p.signup_url) {
+    const link = el('a', 'btn', '去免费申请 Key ↗');
+    link.href = p.signup_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.appendChild(link);
+  }
+  const save = el('button', 'btn primary', '保存');
+  save.type = 'button';
+  save.addEventListener('click', async () => {
+    if (!keyInput.value.trim()) {
+      feedback(card, '先把 Key 粘贴进来再保存。', false);
+      keyInput.focus();
+      return;
+    }
+    save.disabled = true;
+    try {
+      const extra = {};
+      Object.keys(extraInputs).forEach((name) => { extra[name] = extraInputs[name].value; });
+      const data = await postJson('/api/settings/key', {
+        provider: p.id, key: keyInput.value, extra,
+        model: modelInput.value || undefined
+      });
+      keyInput.value = '';
+      feedback(card, data.provider.configured
+        ? '✅ 已保存并生效，现在就能用 ' + p.name + ' 聊天了。'
+        : '已保存，但还差必填项（看上面的说明）。', data.provider.configured);
+      loadProviders();
+    } catch (e) {
+      feedback(card, '保存失败：' + e.message, false);
+    } finally { save.disabled = false; }
+  });
+  actions.appendChild(save);
+
+  const test = el('button', 'btn', '测试连接');
+  test.type = 'button';
+  test.addEventListener('click', async () => {
+    test.disabled = true;
+    feedback(card, '正在测试…（会发一个最小请求）', true);
+    try {
+      const data = await postJson('/api/settings/test', {
+        provider: p.id, model: modelInput.value || undefined
+      });
+      feedback(card, data.ok
+        ? '✅ 连接成功（' + (data.model || '') + '）：' + (data.reply || 'OK')
+        : '❌ 连接失败：' + (data.error || '未知原因'), data.ok);
+    } catch (e) {
+      feedback(card, '测试失败：' + e.message, false);
+    } finally { test.disabled = false; }
+  });
+  actions.appendChild(test);
+
+  if (p.has_file_key) {
+    const clear = el('button', 'btn danger', '清除已保存 Key');
+    clear.type = 'button';
+    clear.addEventListener('click', async () => {
+      clear.disabled = true;
+      try {
+        await postJson('/api/settings/clear', { provider: p.id });
+        feedback(card, '已清除网页保存的 Key。', true);
+        loadProviders();
+        openSettings(p.id);
+      } catch (e) {
+        feedback(card, '清除失败：' + e.message, false);
+        clear.disabled = false;
+      }
+    });
+    actions.appendChild(clear);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+function renderSettings(list) {
+  settingsBody.replaceChildren();
+  settingsBody.appendChild(personaCard());
+  categories.forEach((category) => {
+    const inCat = list.filter((p) => (p.category || '聊天') === category);
+    if (!inCat.length) return;
+    settingsBody.appendChild(el('div', 'group-head', '📂 ' + category + '类'));
+    groups.forEach((group) => {
+      const inGroup = inCat.filter((p) => p.group === group);
+      if (!inGroup.length) return;
+      settingsBody.appendChild(el('div', 'group-head', group));
+      inGroup.forEach((p) => settingsBody.appendChild(providerCard(p)));
+    });
+  });
+}
+
+addMessage('agent', persona.name + ' 思考中…');
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        message: text,
+        provider: selection.provider,
+        model: selection.model || undefined
+      })
+    });
+    const data = await resp.json();
+    pending.remove();
+    if (!resp.ok) addMessage('agent', '出错了：' + (data.error || resp.status));
+    else addMessage('agent', data.reply, data);
+  } catch (err) {
+    pending.remove();
+    addMessage('agent', '网络出错了，请确认服务还在运行。');
+  } finally {
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+document.getElementById('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  send(inputEl.value);
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send(inputEl.value);
+  }
+});
+document.querySelectorAll('.quick button').forEach((btn) => {
+  btn.addEventListener('click', () => send(btn.dataset.text));
+});
+
+/* ---------- 模型目录选择器 ---------- */
+function setSelection(provider, model, label) {
+  selection = { provider, model, label };
+  document.getElementById('modelBtnText').textContent = label;
+  modelPanel.classList.remove('open');
+  renderModelList(modelSearch.value);
+}
+
+function modelRow(provider, model, label, badgeText, badgeClass, configured) {
+  const row = el('button', 'model-row' + (configured ? '' : ' unconfigured'));
+  row.type = 'button';
+  const selected = selection.provider === provider && (selection.model || null) === (model || null);
+  if (selected) row.classList.add('selected');
+  row.appendChild(el('span', null, label));
+  if (badgeText) row.appendChild(el('span', 'badge ' + badgeClass, badgeText));
+  row.addEventListener('click', () => {
+    if (!configured && provider !== 'auto' && provider !== 'mock') {
+      // 未配置：不装作能用，直接带用户去设置里粘贴 Key
+      modelPanel.classList.remove('open');
+      openSettings(provider);
+      return;
+    }
+    setSelection(provider, model,
+      provider === 'auto' ? '🤖 自动选择（免费优先，自动切换）'
+      : provider === 'mock' ? '🏠 本地演示（mock）'
+      : '🤖 ' + label);
+  });
+  return row;
+}
+
+function badgeFor(p) {
+  if (p.api_kind === 'info') return ['暂无公开API', 'off'];
+  if (p.api_kind === 'local') return ['开源/本地免费', 'free'];
+  if (!p.configured) return ['未配置', 'off'];
+  if (p.tier === 'premium') return ['顶级·自备Key付费', 'trial'];
+  if (p.tier === 'trial') return ['试用额度', 'trial'];
+  return ['免费', 'free'];
+}
+
+function renderModelList(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  modelList.replaceChildren();
+  modelList.appendChild(modelRow('auto', null,
+    '🤖 自动选择（免费优先，自动切换）', '推荐', 'on', true));
+  modelList.appendChild(modelRow('mock', null, '🏠 本地演示（mock，不用 Key）', '', '', true));
+  categories.forEach((category) => {
+    let catNode = null;
+    groups.forEach((group) => {
+      const inGroup = providers.filter(
+        (p) => p.group === group && (p.category || '聊天') === category);
+      let groupNode = null;
+      inGroup.forEach((p) => {
+        const models = (p.models && p.models.length) ? p.models
+          : (p.model ? [p.model] : []);
+        const matched = models.filter((m) =>
+          !q || m.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) ||
+          p.id.includes(q) || category.includes(q));
+        const showPlaceholder = !models.length &&
+          (!q || p.name.toLowerCase().includes(q) || category.includes(q));
+        if (!matched.length && !showPlaceholder) return;
+        if (!catNode) {
+          catNode = el('div', 'group-title', '📂 ' + category + '类');
+          modelList.appendChild(catNode);
+        }
+        if (!groupNode) {
+          groupNode = el('div', 'provider-title', group);
+          modelList.appendChild(groupNode);
+        }
+        const title = el('div', 'provider-title');
+        title.appendChild(el('span', null, p.name));
+        title.appendChild(el('span', 'quota', p.free_quota || ''));
+        modelList.appendChild(title);
+        const [badge, badgeClass] = badgeFor(p);
+        const clickable = p.configured && p.api_kind === 'chat';
+        if (showPlaceholder) {
+          modelList.appendChild(modelRow(p.id, null,
+            '（在设置里填模型 ID）', badge, badgeClass, clickable));
+        }
+        matched.forEach((m) => {
+          modelList.appendChild(modelRow(p.id, m, m, badge, badgeClass, clickable));
+        });
+      });
+    });
+  });
+  if (modelList.children.length <= 2 && q) {
+    modelList.appendChild(el('div', 'group-title', '没有匹配的模型，换个关键词试试'));
+  }
+}
+
+modelBtn.addEventListener('click', () => {
+  modelPanel.classList.toggle('open');
+  if (modelPanel.classList.contains('open')) modelSearch.focus();
+});
+modelSearch.addEventListener('input', () => renderModelList(modelSearch.value));
+document.addEventListener('click', (e) => {
+  if (!modelPanel.contains(e.target) && !modelBtn.contains(e.target)) {
+    modelPanel.classList.remove('open');
+  }
+});
+
+/* ---------- 状态 / 横幅 / 人设 ---------- */
+function applyPersona() {
+  document.getElementById('personaName').textContent = persona.name;
+  document.getElementById('personaSub').textContent =
+    persona.owner + ' 的个人智能体 · 愿每一次记录，都有光';
+  document.title = persona.name + ' Agent · ' + persona.owner + ' 的个人智能体';
+  inputEl.placeholder = '和' + persona.name + '说点什么…例如：记一下：明天去看日出';
+}
+
+function applyStatus(data) {
+  const count = data.configured_count || 0;
+  const totalModels = data.total_models || 0;
+  document.getElementById('dot').classList.add('ok');
+  document.getElementById('statusText').textContent =
+    persona.name + ' · 自动选择免费模型 · 已配置 ' + count + '/' + (data.total_providers || providers.length || 36) + ' 家' +
+    (totalModels ? ' · 共 ' + totalModels + ' 个模型' : '');
+  document.getElementById('modelBtnHint').textContent =
+    '已配置 ' + count + ' 家 · 点开看全部模型（免费优先） ▾';
+  if (count === 0) {
+    bannerEl.replaceChildren();
+    bannerEl.appendChild(el('span', null,
+      '👋 还没配置免费大模型。点「⚙️ 设置」，免费领一个智谱 Key 粘贴进来就能聊：'));
+    const link = el('a', null, '去智谱免费申请 Key');
+    link.href = 'https://open.bigmodel.cn';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    bannerEl.appendChild(link);
+    const btn = el('button', null, '打开设置粘贴 Key');
+    btn.type = 'button';
+    btn.addEventListener('click', () => openSettings('bigmodel'));
+    bannerEl.appendChild(btn);
+    bannerEl.style.display = 'block';
+  } else {
+    bannerEl.style.display = 'none';
+  }
+}
+
+async function loadProviders() {
+  try {
+    const resp = await fetch('/api/providers');
+    const data = await resp.json();
+    providers = data.providers || [];
+    groups = data.groups || groups;
+    categories = data.categories || categories;
+    if (data.persona) persona = data.persona;
+    applyPersona();
+    applyStatus(data);
+    renderModelList('');
+  } catch (e) {
+    document.getElementById('statusText').textContent = '未连接';
+  }
+}
+
+/* ---------- 设置面板 ---------- */
+const overlay = document.getElementById('settingsOverlay');
+const settingsBody = document.getElementById('settingsBody');
+document.getElementById('settingsBtn').addEventListener('click', () => openSettings());
+document.getElementById('closeSettings').addEventListener('click', closeSettings);
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSettings(); });
+
+function closeSettings() { overlay.classList.remove('open'); }
+
+async function openSettings(focusProvider) {
+  overlay.classList.add('open');
+  settingsBody.replaceChildren(el('p', 'sub', '正在读取设置…'));
+  try {
+    const resp = await fetch('/api/settings/providers');
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || resp.status);
+    if (data.persona) persona = data.persona;
+    categories = data.categories || categories;
+    renderSettings(data.providers || []);
+    if (focusProvider) {
+      const card = document.getElementById('card-' + focusProvider);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = card.querySelector('input[type="password"]');
+        if (input) input.focus();
+      }
+    }
+  } catch (e) {
+    settingsBody.replaceChildren(el('p', 'feedback err', '设置读取失败：' + e.message));
+  }
+}
+
+function feedback(card, text, ok) {
+  let node = card.querySelector('.feedback');
+  if (!node) {
+    node = el('p', 'feedback');
+    card.appendChild(node);
+  }
+  node.className = 'feedback ' + (ok ? 'ok' : 'err');
+  node.textContent = text;
+}
+
+async function postJson(url, payload) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || ('请求失败 ' + resp.status));
+  return data;
+}
+
+function personaCard() {
+  const card = el('div', 'card');
+  card.appendChild(el('h3', null, '✨ ' + persona.name + ' 人设'));
+  card.appendChild(el('p', 'quota',
+    '这是把' + persona.name + '的人设、记忆方式和工作习惯写进这个系统；' +
+    '模型大脑来自下面的免费大模型网关。改完保存立即生效。'));
+  const nameLabel = el('label', null, '名字');
+  const nameInput = el('input'); nameInput.value = persona.name || '';
+  const ownerLabel = el('label', null, '主人');
+  const ownerInput = el('input'); ownerInput.value = persona.owner || '';
+  const styleLabel = el('label', null, '说话风格');
+  const styleInput = el('textarea'); styleInput.rows = 3;
+  styleInput.value = persona.style || '';
+  card.append(nameLabel, nameInput, ownerLabel, ownerInput, styleLabel, styleInput);
+  const actions = el('div', 'actions');
+  const save = el('button', 'btn primary', '保存人设');
+  save.type = 'button';
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      const data = await postJson('/api/settings/persona', {
+        name: nameInput.value, owner: ownerInput.value, style: styleInput.value
+      });
+      persona = data.persona;
+      applyPersona();
+      feedback(card, '✅ 人设已保存，立即生效。', true);
+      loadProviders();
+    } catch (e) {
+      feedback(card, '保存失败：' + e.message, false);
+    } finally { save.disabled = false; }
+  });
+  actions.appendChild(save);
+  card.appendChild(actions);
+  return card;
+}
+
+function providerCard(p) {
+  const card = el('div', 'card');
+  card.id = 'card-' + p.id;
+  const title = el('h3');
+  title.appendChild(el('span', null, p.name));
+  title.appendChild(el('span', 'badge ' + (p.tier === 'trial' ? 'trial' : 'free'),
+    p.tier === 'premium' ? '顶级·自备Key付费' : p.tier === 'trial' ? '试用额度' : '免费'));
   if (p.configured) {
     title.appendChild(el('span', 'badge on',
       '已配置' + (p.key_source === 'env' ? '（环境变量）'
@@ -649,9 +1165,107 @@ function renderSettings(list) {
   });
 }
 
-addMessage('agent', '你好，lele，我是信仰 ✨\n下面能看到全部已接入的免费大模型；还没配 Key 的话，点右上角「⚙️ 设置」免费领一个智谱 Key 粘贴进来就能真聊天。');
+addMessage('agent', '你好，lele，我是光枢 ✨\n下面能看到全部已接入的免费大模型；还没配 Key 的话，点右上角「⚙️ 设置」免费领一个智谱 Key 粘贴进来就能真聊天。');
 loadProviders();
 inputEl.focus();
+
+/* ---------- v0.4 光枢：启动页 / 代码工作台 / 模型更新 ---------- */
+setTimeout(() => document.getElementById('splash').classList.add('hide'), 1400);
+document.getElementById('splash').addEventListener('click', (e) =>
+  e.currentTarget.classList.add('hide'));
+
+async function loadLanguages() {
+  const resp = await fetch('/api/code/languages');
+  const data = await resp.json();
+  const select = document.getElementById('codeLang');
+  select.textContent = '';
+  data.languages.forEach((lang) => {
+    const opt = document.createElement('option');
+    opt.value = lang.id;
+    opt.textContent = lang.name + (lang.runnable
+      ? (lang.runner_available ? '' : '（本机未装运行器）') : '（浏览器预览）');
+    select.appendChild(opt);
+  });
+}
+async function loadProjects() {
+  const resp = await fetch('/api/code/projects');
+  const data = await resp.json();
+  const box = document.getElementById('codeProjects');
+  box.textContent = '';
+  if (!data.projects.length) { box.textContent = '还没有项目，先在上面生成一个。'; return; }
+  data.projects.forEach((proj) => {
+    box.appendChild(el('div', 'log-row',
+      '📁 ' + proj.name + '：' + proj.files.join('、')));
+  });
+}
+document.getElementById('codeBtn').addEventListener('click', () => {
+  document.getElementById('codeOverlay').classList.add('open');
+  loadLanguages(); loadProjects();
+});
+document.getElementById('closeCode').addEventListener('click', () =>
+  document.getElementById('codeOverlay').classList.remove('open'));
+document.getElementById('codeGo').addEventListener('click', async () => {
+  const btn = document.getElementById('codeGo');
+  const box = document.getElementById('codeResult');
+  btn.disabled = true; box.textContent = '光枢正在生成并运行…';
+  try {
+    const resp = await fetch('/api/code/develop', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        language: document.getElementById('codeLang').value,
+        requirement: document.getElementById('codeReq').value,
+        project: document.getElementById('codeProject').value || '我的项目'
+      })
+    });
+    const data = await resp.json();
+    box.textContent = '';
+    if (!resp.ok) { box.textContent = '出错了：' + (data.error || resp.status); return; }
+    box.appendChild(el('div', 'log-row', '来源：' + data.source +
+      '｜文件：' + data.project + '/' + data.file +
+      '｜运行：' + (data.run.ok ? '✅ 成功' : '❌ 失败')));
+    const code = el('pre', null, data.code); box.appendChild(code);
+    const out = el('pre', null,
+      (data.run.stdout || '') + (data.run.stderr ? '\n[报错]\n' + data.run.stderr : ''));
+    box.appendChild(out);
+    loadProjects();
+  } catch (err) { box.textContent = '网络出错了，请确认服务还在运行。'; }
+  finally { btn.disabled = false; }
+});
+
+const KIND_LABEL = { added: '🆕 新增', removed: '🗑️ 下线', replaced: '🔀 更换', checked: '✔️ 检查' };
+async function loadCatalog() {
+  const resp = await fetch('/api/catalog');
+  const data = await resp.json();
+  document.getElementById('catalogSummary').textContent =
+    '当前目录共 ' + data.total_models + ' 个模型（免费/试用/顶级自备Key，自动选择免费优先，顶级默认不自动调用）。';
+  const box = document.getElementById('changelog');
+  box.textContent = '';
+  if (!data.changelog.length) {
+    box.textContent = '还没有更新记录。配置 Key 后点「立即刷新模型目录」。';
+    return;
+  }
+  data.changelog.forEach((entry) => {
+    box.appendChild(el('div', 'log-row',
+      (KIND_LABEL[entry.kind] || entry.kind) + ' ' + entry.provider_name +
+      (entry.model ? ' / ' + entry.model : '') + '——' + entry.detail +
+      '（' + entry.at.replace('T', ' ').slice(0, 16) + '）'));
+  });
+}
+document.getElementById('updatesBtn').addEventListener('click', () => {
+  document.getElementById('updatesOverlay').classList.add('open');
+  loadCatalog();
+});
+document.getElementById('closeUpdates').addEventListener('click', () =>
+  document.getElementById('updatesOverlay').classList.remove('open'));
+document.getElementById('refreshCatalog').addEventListener('click', async (e) => {
+  e.target.disabled = true; e.target.textContent = '正在刷新…';
+  try {
+    await fetch('/api/catalog/refresh', { method: 'POST' });
+    await loadCatalog(); await loadProviders();
+  } finally {
+    e.target.disabled = false; e.target.textContent = '立即刷新模型目录';
+  }
+});
 </script>
 </body>
 </html>

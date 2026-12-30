@@ -1,4 +1,4 @@
-# 信仰 Agent 架构文档
+# 光枢 Agent 架构文档
 
 本文档说明 v0.3 的模块划分、数据流、记忆与工具设计，
 以及后续接入邮箱 / 日历 / 定时任务的扩展点。
@@ -10,7 +10,7 @@
 3. **没有密钥也能演示**：LLM 未配置时降级为本地 mock，工具意图照常工作。
 4. **数据在自己手里**：记忆存本地 SQLite，密钥只存本机
    （`data/config.json` 0600 或环境变量，环境变量优先）。
-6. **信仰人设一等公民**：人设/记忆/工作习惯写进系统并注入每次调用；
+6. **光枢人设一等公民**：人设/记忆/工作习惯写进系统并注入每次调用；
    模型大脑来自免费网关——Muse 本体无可嵌入 API，不做本体复制。
 5. **外部动作先确认**（规划中）：发消息、删数据等不可逆操作，执行前必须经用户确认。
 
@@ -20,12 +20,12 @@
 | --- | --- | --- |
 | 配置 | `xinyang_agent/config.py` | 从环境变量读 host/port/数据库路径/网关选择 |
 | Web 服务 | `xinyang_agent/server.py` | HTTP 路由、JSON 编解码、错误返回、静态聊天页 |
-| 聊天页 | `xinyang_agent/web/index.html` | 聚合前台：信仰头像/状态、分组模型目录+搜索、设置面板（一键配置+人设编辑） |
+| 聊天页 | `xinyang_agent/web/index.html` | 聚合前台：光枢头像/状态、分组模型目录+搜索、设置面板（一键配置+人设编辑） |
 | Agent 核心 | `xinyang_agent/agent.py` | 意图识别、工具分发、组装 LLM 上下文、mock 回复 |
 | 工具 | `xinyang_agent/tools.py` | 工具注册表 + 内置工具（时间/笔记/待办） |
 | 记忆 | `xinyang_agent/memory.py` | SQLite：对话、长期记忆、笔记、待办 |
 | 免费模型网关 | `xinyang_agent/providers.py` | provider 注册表+模型目录、顺序/fallback、429 冷却熔断、状态/设置/测连通 |
-| 信仰人设 | `xinyang_agent/persona.py` | 名字/主人/风格/行为准则，生成系统提示词注入每次调用 |
+| 光枢人设 | `xinyang_agent/persona.py` | 名字/主人/风格/行为准则，生成系统提示词注入每次调用 |
 | 本地设置存储 | `xinyang_agent/settings.py` | 网页粘贴的 Key 与人设存 `data/config.json`（0600，不回传明文） |
 | LLM 传输层 | `xinyang_agent/llm.py` | 单次 OpenAI-compatible Chat Completions 调用与错误处理（带 HTTP 状态码） |
 | 入口 | `app.py` / `xinyang_agent/__main__.py` | 组装各模块并启动服务 |
@@ -44,7 +44,7 @@ Agent.handle_message()
       ├─ 2. 意图识别（正则/关键词）
       │       ├─ 命中工具意图 ──▶ ToolRegistry.call() ──▶ 读写 memory
       │       └─ 未命中
-      │             ├─ 已配置免费模型 ──▶ 组装 system（信仰人设）+ 长期记忆 + 最近对话
+      │             ├─ 已配置免费模型 ──▶ 组装 system（光枢人设）+ 长期记忆 + 最近对话
       │             │                  ──▶ ModelGateway.chat() 按顺序试各家
       │             │                  （429/402/403/5xx/超时自动切下一家；
       │             │                    全部失败则降级 mock 并说明原因）
@@ -98,7 +98,7 @@ Agent 目前用规则意图匹配工具；后续计划改为 LLM function callin
 ## 免费大模型网关与聚合前台（v0.3）
 
 `providers.py` 是核心：一个只收**免费/试用**服务的注册表（每家带
-免费模型目录，共 29 个模型）+ 自动 fallback 网关。完整清单、额度与申请入口见
+全类别模型目录，31 类共 251 个模型）+ 自动 fallback 网关。完整清单、额度与申请入口见
 [FREE_MODELS.md](FREE_MODELS.md)（核查于 2026-12-24，以官网为准）。
 
 ### 注册表
@@ -140,11 +140,11 @@ Cohere → NVIDIA → Gemini）→ **试用额度**（百炼 → 火山方舟 �
 - v0.1 的 `XINYANG_LLM_*` 作为 `custom` provider 兼容保留
   （不在免费注册表内，费用自理），未显式排序时排最前。
 
-人设在 `persona.py`：名字信仰、主人 lele、温暖直接的中文风格与
+人设在 `persona.py`：名字光枢、主人 lele、温暖直接的中文风格与
 行为准则（先做事再汇报、记住重要信息、主动跟进、简洁不啰嗦），
 `build_system_prompt()` 结合长期记忆生成系统提示词、注入每次调用；
 前台设置可改名字/主人/风格，存本地配置、保存立即生效，前台头部
-显示「信仰 · 自动选择免费模型」状态。这是把信仰的人设、记忆方式、
+显示「光枢 · 自动选择免费模型」状态。这是把光枢的人设、记忆方式、
 工作习惯写进原创系统、模型大脑来自免费网关的近似体验；
 Muse 本体没有可供嵌入的 API，不能原样搬进来，不做本体复制。
 

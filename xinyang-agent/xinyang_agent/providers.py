@@ -10,7 +10,7 @@
   402/403、服务端 5xx、超时等）自动切下一家；429 后该家进入内存冷却期。
 - 全部失败或一家都没配置时抛 GatewayError，由 Agent 降级本地 mock 并说明。
 
-免费额度与模型名单核查于 2026-12-24，名单经常轮换，一切以各官网为准。
+免费额度与模型名单核查于 2026-12-31，名单经常轮换，一切以各官网为准。
 API key 来自环境变量（优先）或网页设置保存的本地 data/config.json
 （settings.SettingsStore）；状态接口绝不返回 key 本身。
 """
@@ -41,15 +41,20 @@ class Provider:
     api_key_env: str        # API key 的环境变量名
     default_model: str      # 默认模型；"" 表示必须用 model_env 指定
     model_env: str          # 覆盖模型名的环境变量名
-    free_quota: str         # 免费额度说明（2026-12-24 核查，以官网为准）
+    free_quota: str         # 免费额度说明（2026-12-31 核查，以官网为准）
     signup_url: str         # 官网 / 申请 key 的入口
     notes: str = ""         # 备注：地区限制、非商用、防扣费等
     extra_env: tuple = ()   # 除 key 外还必须配置的环境变量（如账号 ID）
-    models: tuple = ()      # 该家免费模型目录（2026-12-24 名单，会轮换，以官网为准）
+    models: tuple = ()      # 该家免费模型目录（2026-12-31 名单，会轮换，以官网为准）
+    key_optional: bool = False  # True=匿名免费（如 OVH），填 anonymous 启用、不发真实 key
+    category: str = "聊天"      # 类别：聊天/多模态/图像生成/…（见 CATEGORIES）
+    api_kind: str = "chat"      # chat 可直接聊天调用 / media 专用接口 / local 开源本地 / info 暂无公开 API
 
     @property
     def group(self) -> str:
         """前台分组：国内免费 / 国际免费 / 试用额度。"""
+        if self.tier == "premium":
+            return "顶级模型（自备 Key）"
         if self.tier == "trial":
             return "试用额度"
         if self.tier == "free" and self.region == "CN":
@@ -103,7 +108,9 @@ class Provider:
             "region": self.region,
             "tier": self.tier,
             "group": self.group,
-            "configured": self.is_configured(env),
+            "category": self.category,
+            "api_kind": self.api_kind,
+            "configured": self.is_configured(env) or self.api_kind == "local",
             "key_source": key_source,
             "model": self.model(env),
             "models": self.catalog_models(),
@@ -122,7 +129,7 @@ class Provider:
 # ----------------------------------------------------------------------
 # 注册表。顺序即默认 fallback 顺序：
 #   国内真免费 → 国际真免费 → 试用额度（trial，默认排最后）
-# 额度说明核查于 2026-12-24，以各官网最新页面为准。
+# 额度说明核查于 2026-12-31，以各官网最新页面为准。
 # ----------------------------------------------------------------------
 PROVIDERS: tuple[Provider, ...] = (
     # ---------------- 国内 · 真免费 ----------------
@@ -141,6 +148,20 @@ PROVIDERS: tuple[Provider, ...] = (
         models=("glm-4.7-flash", "glm-4-flash-250414", "glm-4.6v-flash"),
     ),
     Provider(
+        id="longcat",
+        name="美团 LongCat",
+        region="CN",
+        tier="free",
+        base_url="https://api.longcat.chat/openai/v1",
+        api_key_env="LONGCAT_API_KEY",
+        default_model="LongCat-Flash-Thinking-2601",
+        model_env="LONGCAT_MODEL",
+        free_quota="每日免费额度：Chat/Thinking 约 500 万 tokens/天（申请提升后），Lite 约 5000 万/天",
+        signup_url="https://longcat.chat/platform",
+        notes="国内直连；新账号默认额度较低，在控制台申请额度提升；额度口径以平台用量页为准。",
+        models=("LongCat-Flash-Thinking-2601", "LongCat-Flash-Chat", "LongCat-Flash-Lite", "LongCat-Flash-Omni-2603"),
+    ),
+    Provider(
         id="modelscope",
         name="ModelScope 魔搭",
         region="CN",
@@ -152,7 +173,7 @@ PROVIDERS: tuple[Provider, ...] = (
         free_quota="每日 Magicubes 额度，约 125–500 次/天",
         signup_url="https://modelscope.cn",
         notes="免费额度限非商用；可用模型名单会轮换，可用 MODELSCOPE_MODEL 覆盖。",
-        models=("Qwen/Qwen3.8-27B", "ZhipuAI/GLM-5.2", "deepseek-ai/DeepSeek-V4.1-Flash", "MiniMax/MiniMax-M3"),
+        models=("Qwen/Qwen3.8-27B", "ZhipuAI/GLM-5.2", "deepseek-ai/DeepSeek-V4.1-Flash", "MiniMax/MiniMax-M3", "nex-agi/Nex-N2.5-Pro", "PaddlePaddle/ERNIE-4.5-300B-A47B-PT", "meituan-longcat/LongCat-Flash-Lite"),
     ),
     Provider(
         id="siliconflow",
@@ -168,6 +189,20 @@ PROVIDERS: tuple[Provider, ...] = (
         notes="只选标价 ¥0 的模型才是免费的，大模型通常收费，选模型时看清价格。",
         models=("Qwen/Qwen3-8B", "Qwen/Qwen2.5-7B-Instruct", "Qwen/Qwen3.5-4B", "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B", "THUDM/GLM-4-9B-0414"),
     ),
+    Provider(
+        id="spark",
+        name="科大讯飞星火",
+        region="CN",
+        tier="free",
+        base_url="https://spark-api-open.xf-yun.com/v1",
+        api_key_env="SPARK_API_KEY",
+        default_model="lite",
+        model_env="SPARK_MODEL",
+        free_quota="Spark Lite 永久免费（QPS 约 2，8K 上下文）",
+        signup_url="https://xinghuo.xfyun.cn",
+        notes="国内直连；在讯飞开放平台控制台获取 API Password 填入；Lite 能力较弱，适合兜底。高阶版本为付费/限时活动，不自动加入。",
+        models=("lite",),
+    ),
     # ---------------- 国际 · 真免费 ----------------
     Provider(
         id="openrouter",
@@ -181,7 +216,7 @@ PROVIDERS: tuple[Provider, ...] = (
         free_quota=":free 模型 20 RPM、50 次/天",
         signup_url="https://openrouter.ai/keys",
         notes="openrouter/free 会自动路由到当下可用的免费模型；也可指定某个 :free 模型。",
-        models=("openrouter/free", "baidu/ernie-5.5-flash-preview:free"),
+        models=("openrouter/free", "baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3-ultra-550b-a55b:free"),
     ),
     Provider(
         id="groq",
@@ -247,11 +282,41 @@ PROVIDERS: tuple[Provider, ...] = (
         tier="free",
         base_url="https://integrate.api.nvidia.com/v1",
         api_key_env="NVIDIA_API_KEY",
-        default_model="",
+        default_model="moonshotai/kimi-k3.1-pro",
         model_env="NVIDIA_MODEL",
-        free_quota="免费 prototyping 额度",
+        free_quota="免费 prototyping 端点，约 40 RPM（限测试评估，非生产）",
         signup_url="https://build.nvidia.com",
-        notes="需在 build.nvidia.com 选好模型后把模型 ID 填到 NVIDIA_MODEL。",
+        notes="只用标 Free Endpoint 的模型；目录为 2026-12-31 核查的免费端点，可用 NVIDIA_MODEL 覆盖。",
+        models=("moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash", "stepfun-ai/step-5-preview", "nvidia/nemotron-3-ultra-550b-a55b", "poolside/laguna-xs-2.1"),
+    ),
+    Provider(
+        id="ovh",
+        name="OVHcloud AI Endpoints",
+        region="INTL",
+        tier="free",
+        base_url="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+        api_key_env="OVH_API_KEY",
+        default_model="DeepSeek-V4.1-Flash-1017",
+        model_env="OVH_MODEL",
+        free_quota="匿名免费：2 次/分钟/IP/模型，无需注册绑卡",
+        signup_url="https://endpoints.ai.cloud.ovh.net",
+        notes="⚠️ 在设置里填 anonymous 启用匿名免费额度；不要填真实 OVH key——带 key 的调用按量计费。欧洲节点，国内连通性因网络而异。",
+        models=("DeepSeek-V4.1-Flash-1017", "Qwen3.5-397B-A17B", "Qwen3.8-27B", "Qwen3.6-27B", "qwen3.6-35b-a3b", "Qwen2.5-VL-72B-Instruct"),
+        key_optional=True,
+    ),
+    Provider(
+        id="nous",
+        name="Nous Portal",
+        region="INTL",
+        tier="free",
+        base_url="https://inference-api.nousresearch.com/v1",
+        api_key_env="NOUS_API_KEY",
+        default_model="upstage/solar-mini-4-5:free",
+        model_env="NOUS_MODEL",
+        free_quota="$0 免费档：轮换的 :free 模型（2026-12-31 仅 Solar Mini 4.5）",
+        signup_url="https://portal.nousresearch.com",
+        notes="开通免费档可能要求绑卡（$0 结账不扣费）；免费名单轮换很快，刷新目录可自动发现新 :free 模型。国内连通性因网络而异。",
+        models=("upstage/solar-mini-4-5:free",),
     ),
     Provider(
         id="gemini",
@@ -280,7 +345,7 @@ PROVIDERS: tuple[Provider, ...] = (
         free_quota="试用：约 1M tokens/模型，90 天内有效",
         signup_url="https://bailian.console.aliyun.com",
         notes="⚠️ 试用额度用完可能自动转付费扣费：请在控制台开启 Free Quota Only（仅用免费额度）。",
-        models=("qwen3.8-max",),
+        models=("qwen3.8-max", "qwen3.8-flash"),
     ),
     Provider(
         id="ark",
@@ -302,11 +367,12 @@ PROVIDERS: tuple[Provider, ...] = (
         tier="trial",
         base_url="https://tokenhub.tencentmaas.com/v1",
         api_key_env="TOKENHUB_API_KEY",
-        default_model="",
+        default_model="hy4-flash",
         model_env="TOKENHUB_MODEL",
-        free_quota="试用：约 1M tokens/模型（2026-12-31 前领取）",
+        free_quota="试用：约 1M tokens/模型（2026-12-31 前领取）；hunyuan-lite 永久免费",
         signup_url="https://cloud.tencent.com",
-        notes="模型名以控制台为准，填到 TOKENHUB_MODEL；领取截止时间以官网为准。",
+        notes="新人包领取截止 2026-12-31（就是今天），有效期口径冲突以控制台为准；hunyuan-lite 永久免费不限量（QPS 5）。",
+        models=("hy4-flash", "hunyuan-lite"),
     ),
     Provider(
         id="moonshot",
@@ -320,8 +386,207 @@ PROVIDERS: tuple[Provider, ...] = (
         free_quota="试用：新用户约 ¥15 体验券",
         signup_url="https://platform.moonshot.cn",
         notes="体验券用完即收费；不想付费就不要充值，余额耗尽后网关会自动切下一家。",
+        models=("kimi-k3.1-pro", "kimi-k3", "kimi-k2.7-code"),
+    ),
+    Provider(
+        id="qianfan",
+        name="百度千帆 ERNIE",
+        region="CN",
+        tier="trial",
+        base_url="https://qianfan.baidubce.com/v2",
+        api_key_env="QIANFAN_API_KEY",
+        default_model="DeepSeek-V3.1-250821",
+        model_env="QIANFAN_MODEL",
+        free_quota="试用：17 个指定模型各 100 万 tokens，3 个月（首次开通自动发放）",
+        signup_url="https://console.bce.baidu.com/qianfan",
+        notes="国内直连，需实名；只有指定模型免费，表外模型按量计费，额度用完注意防扣费；部分旧模型已下线，以控制台为准。",
+        models=("DeepSeek-V3.1-250821", "Qwen3-Coder-480B-A35B-Instruct", "Qwen3-235B-A22B-Instruct-2507", "Kimi-K2-Instruct", "DeepSeek-R1-250528", "ERNIE-4.5-Turbo-128K"),
+    ),
+    Provider(
+        id="minimax",
+        name="MiniMax",
+        region="CN",
+        tier="trial",
+        base_url="https://api.minimaxi.com/v1",
+        api_key_env="MINIMAX_API_KEY",
+        default_model="MiniMax-M3",
+        model_env="MINIMAX_MODEL",
+        free_quota="试用：新用户约 ¥15 体验金（约 60 天，以控制台为准）",
+        signup_url="https://platform.minimaxi.com",
+        notes="国内直连；无永久免费层，体验金用完自动转按量计费，不想付费就不要充值。",
+        models=("MiniMax-M3", "MiniMax-M3.1-Flash", "MiniMax-M2.7"),
+    ),
+    Provider(
+        id="scaleway",
+        name="Scaleway Generative APIs",
+        region="INTL",
+        tier="trial",
+        base_url="https://api.scaleway.ai/v1",
+        api_key_env="SCALEWAY_API_KEY",
+        default_model="qwen3.5-397b-a17b",
+        model_env="SCALEWAY_MODEL",
+        free_quota="试用：一次性 100 万 tokens（全模型共享）",
+        signup_url="https://console.scaleway.com",
+        notes="注册需绑卡；额度用完自动按量扣费，务必留意。欧洲节点，国内连通性因网络而异。",
+        models=("qwen3.5-397b-a17b", "qwen3-235b-a22b-instruct-2507", "qwen3.8-27b", "qwen3.6-35b-a3b", "deepseek-v4-flash-0731"),
+    ),
+    Provider(
+        id="cerebras",
+        name="Cerebras",
+        region="INTL",
+        tier="trial",
+        base_url="https://api.cerebras.ai/v1",
+        api_key_env="CEREBRAS_API_KEY",
+        default_model="gpt-oss-120b",
+        model_env="CEREBRAS_MODEL",
+        free_quota="试用：绑卡后 $5 额度，30 天有效（无永久免费层）",
+        signup_url="https://cloud.cerebras.ai",
+        notes="需绑卡才发额度；速度极快。额度用完停服/转付费以控制台为准。国内连通性因网络而异。",
+        models=("gpt-oss-120b", "qwen-3.8-27b", "inkling-2-small"),
+    ),
+    # ---------------- 顶级模型（自备 Key，无免费 API，默认不自动调用） ----------------
+    Provider(
+        id="openai", name="OpenAI GPT（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://api.openai.com/v1", api_key_env="OPENAI_API_KEY",
+        default_model="gpt-6.3-astra", model_env="OPENAI_MODEL",
+        free_quota="无免费 API：付费按量（旗舰约 $8/$40 每百万 tokens）",
+        signup_url="https://platform.openai.com/api-keys",
+        notes="顶级模型没有正规免费 API。填你自己的官方 Key 后手动点选才调用；自动选择默认不碰它，绝不默认产生费用。国内连通性因网络而异。",
+        models=("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"),
+    ),
+    Provider(
+        id="anthropic", name="Anthropic Claude（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://api.anthropic.com/v1", api_key_env="ANTHROPIC_API_KEY",
+        default_model="claude-opus-5-6", model_env="ANTHROPIC_MODEL",
+        free_quota="无免费 API：付费按量（Opus 约 $4/$20 每百万 tokens）",
+        signup_url="https://console.anthropic.com",
+        notes="顶级模型没有正规免费 API。走 Anthropic 官方 OpenAI 兼容层；填自己的官方 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("claude-opus-5-6", "claude-sonnet-5-6"),
+    ),
+    Provider(
+        id="gemini-pro", name="Google Gemini Pro（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        api_key_env="GEMINI_PRO_API_KEY",
+        default_model="gemini-4-carbon", model_env="GEMINI_PRO_MODEL",
+        free_quota="Pro/旗舰无免费层：付费按量（Flash 免费层见国际免费组）",
+        signup_url="https://aistudio.google.com/apikey",
+        notes="⚠️ 中国大陆不在支持地区内。填自己的官方 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("gemini-4-carbon", "gemini-4-neon"),
+    ),
+    Provider(
+        id="xai", name="xAI Grok（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://api.x.ai/v1", api_key_env="XAI_API_KEY",
+        default_model="grok-4.7", model_env="XAI_MODEL",
+        free_quota="无免费层：预付费按量（旗舰约 $2/$6 每百万 tokens）",
+        signup_url="https://console.x.ai",
+        notes="填自己的官方 Key 后手动点选才调用，自动选择默认不碰它。国内连通性因网络而异。",
+        models=("grok-4.7", "grok-4.3"),
+    ),
+    Provider(
+        id="deepseek", name="DeepSeek 旗舰（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://api.deepseek.com", api_key_env="DEEPSEEK_API_KEY",
+        default_model="deepseek-v4-pro", model_env="DEEPSEEK_MODEL",
+        free_quota="官方无免费 API 层：预付费按量（Pro 峰时约 $1.32/$3.96 每百万 tokens）",
+        signup_url="https://platform.deepseek.com",
+        notes="国内直连。DeepSeek 模型也可经魔搭/OVH/千帆等免费渠道用；官方旗舰填自己的 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("deepseek-v4-pro", "deepseek-flash"),
+    ),
+    Provider(
+        id="qwen-max", name="阿里 Qwen Max（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        api_key_env="QWEN_MAX_API_KEY", default_model="qwen4-max", model_env="QWEN_MAX_MODEL",
+        free_quota="无免费 API：付费按量（Qwen4 Max 约 $1.50/$4.50 每百万 tokens；新用户试用见试用组百炼）",
+        signup_url="https://bailian.console.aliyun.com",
+        notes="国内直连。填自己的百炼 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("qwen4-max",),
+    ),
+    Provider(
+        id="glm-flagship", name="智谱 GLM 旗舰（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://open.bigmodel.cn/api/paas/v4",
+        api_key_env="GLM_FLAGSHIP_API_KEY", default_model="glm-5.4", model_env="GLM_FLAGSHIP_MODEL",
+        free_quota="旗舰无免费：付费按量（GLM-5.4 约 $1.40/$4.40 每百万 tokens；Flash 免费见国内免费组）",
+        signup_url="https://open.bigmodel.cn",
+        notes="国内直连。填自己的智谱 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("glm-5.4", "glm-5.3-flash"),
+    ),
+    Provider(
+        id="kimi-flagship", name="月之暗面 Kimi 旗舰（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://api.moonshot.cn/v1",
+        api_key_env="KIMI_FLAGSHIP_API_KEY", default_model="kimi-k3.1-pro", model_env="KIMI_FLAGSHIP_MODEL",
+        free_quota="无免费层：付费按量（K3.1 Pro 约 $2/$10 每百万 tokens；体验券见试用组）",
+        signup_url="https://platform.moonshot.cn",
+        notes="国内直连，1M 长上下文。填自己的 Key 后手动点选才调用，自动选择默认不碰它。",
         models=("kimi-k3.1-pro",),
     ),
+    Provider(
+        id="minimax-flagship", name="MiniMax 旗舰（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://api.minimaxi.com/v1",
+        api_key_env="MINIMAX_FLAGSHIP_API_KEY", default_model="MiniMax-M4", model_env="MINIMAX_FLAGSHIP_MODEL",
+        free_quota="无免费永久层：付费按量（M4 约 $0.80/$3.10 每百万 tokens；体验金见试用组）",
+        signup_url="https://platform.minimaxi.com",
+        notes="国内直连。填自己的 Key 后手动点选才调用，自动选择默认不碰它。M4 型号以控制台为准。",
+        models=("MiniMax-M4",),
+    ),
+    Provider(
+        id="doubao", name="字节豆包 Seed（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://ark.cn-beijing.volces.com/api/v3",
+        api_key_env="DOUBAO_API_KEY", default_model="doubao-seed-2-2-turbo-261215", model_env="DOUBAO_MODEL",
+        free_quota="无免费 API：付费按量（Seed-2.2-turbo 约 ¥3/¥15 每百万 tokens）",
+        signup_url="https://console.volcengine.com/ark",
+        notes="国内直连，需在火山方舟开通模型。填自己的 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("doubao-seed-2-2-turbo-261215", "doubao-seed-2-1-pro-260628"),
+    ),
+    Provider(
+        id="ernie-flagship", name="百度文心 ERNIE（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://qianfan.baidubce.com/v2",
+        api_key_env="ERNIE_FLAGSHIP_API_KEY", default_model="ernie-5.5-flash-preview", model_env="ERNIE_FLAGSHIP_MODEL",
+        free_quota="无免费 API：付费按量（ERNIE-5.5-Flash-Preview 约 ¥2/¥8 每百万 tokens；试用额度见试用组千帆）",
+        signup_url="https://console.bce.baidu.com/qianfan",
+        notes="国内直连。填自己的千帆 Key 后手动点选才调用，自动选择默认不碰它。",
+        models=("ernie-5.5-flash-preview",),
+    ),
+    Provider(
+        id="hunyuan-flagship", name="腾讯混元 Hy4（顶级·自备 Key）", region="CN", tier="premium",
+        base_url="https://tokenhub.tencentmaas.com/v1",
+        api_key_env="HUNYUAN_FLAGSHIP_API_KEY", default_model="hy4", model_env="HUNYUAN_FLAGSHIP_MODEL",
+        free_quota="旗舰无免费：付费按量（Hy4 约 ¥6/¥18 每百万 tokens；新人包/Lite 免费见试用组）",
+        signup_url="https://cloud.tencent.com",
+        notes="国内直连。填自己的 TokenHub Key 后手动点选才调用，自动选择默认不碰它。模型 ID 以控制台为准。",
+        models=("hy4", "hy4-flash"),
+    ),
+    Provider(
+        id="mistral", name="Mistral Large（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://api.mistral.ai/v1",
+        api_key_env="MISTRAL_API_KEY", default_model="mistral-large-4-0", model_env="MISTRAL_MODEL",
+        free_quota="无免费 API（2026-11 起免费档不含 API）：付费按量（Large 4 约 $0.70/$2.10 每百万 tokens）",
+        signup_url="https://console.mistral.ai",
+        notes="填自己的官方 Key 后手动点选才调用，自动选择默认不碰它。国内连通性因网络而异。",
+        models=("mistral-large-4-0",),
+    ),
+    Provider(
+        id="llama", name="Meta Llama（顶级·自备 Key）", region="INTL", tier="premium",
+        base_url="https://openrouter.ai/api/v1",
+        api_key_env="LLAMA_API_KEY", default_model="meta-llama/llama-4-maverick", model_env="LLAMA_MODEL",
+        free_quota="Meta 无免费官方 API：经 OpenRouter 正规付费渠道（约 $0.35/$1.00 每百万 tokens）",
+        signup_url="https://openrouter.ai/keys",
+        notes="Llama 4 Maverick 经 OpenRouter 调用，填自己的 OpenRouter Key 后手动点选才调用，自动选择默认不碰它。Meta Muse 官方 API 接口待核实，未接入。",
+        models=("meta-llama/llama-4-maverick",),
+    ),
+)
+
+# v0.6 全类别接入：聊天之外的 30 个类别（多模态/生图/视频/语音/…/生理信号），
+# 注册表数据在 extra_providers.py；同厂多类别共用 Key，自动选择只用 chat 类。
+from .extra_providers import EXTRA_PROVIDER_SPECS as _EXTRA_SPECS
+
+PROVIDERS = PROVIDERS + tuple(Provider(**spec) for spec in _EXTRA_SPECS)
+
+# 前台类别分组（顺序即展示顺序）
+CATEGORIES: tuple[str, ...] = (
+    "聊天", "多模态", "图像生成", "视频生成", "语音", "代码", "推理",
+    "向量检索", "3D生成", "音乐生成", "数字人", "文档", "翻译", "智能体",
+    "世界模型", "具身机器人", "科学", "天气", "医疗法律金融", "端侧小模型",
+    "网络安全", "时间序列", "决策", "全模态实时", "脑机神经", "触觉力觉",
+    "空间智能", "自动驾驶", "嗅觉", "味觉", "生理信号",
 )
 
 PROVIDERS_BY_ID: dict[str, Provider] = {p.id: p for p in PROVIDERS}
@@ -329,12 +594,13 @@ DEFAULT_ORDER: tuple[str, ...] = tuple(p.id for p in PROVIDERS)
 
 # 明确不接入：没有免费 API（或已退役）。见 docs/FREE_MODELS.md。
 EXCLUDED_PROVIDERS: tuple[str, ...] = (
-    "DeepSeek", "MiniMax", "阶跃星辰 StepFun", "Mistral", "Together AI",
-    "Hugging Face", "GitHub Models（已退役）", "OpenAI", "Anthropic",
+    "阶跃星辰 StepFun 官方", "Mistral 官方（2026-11 起免费档不含 API）",
+    "Together AI", "GitHub Models（已退役）",
+    "小米 MiMo（语言模型按量计费）",
 )
 
 # 前台模型目录分组（顺序即展示顺序）
-MODEL_GROUPS: tuple[str, ...] = ("国内免费", "国际免费", "试用额度")
+MODEL_GROUPS: tuple[str, ...] = ("国内免费", "国际免费", "试用额度", "顶级模型（自备 Key）")
 
 
 def model_catalog() -> list[dict]:
@@ -347,6 +613,8 @@ def model_catalog() -> list[dict]:
                 "provider_name": provider.name,
                 "group": provider.group,
                 "tier": provider.tier,
+                "category": provider.category,
+                "api_kind": provider.api_kind,
                 "model": model,
             })
     return catalog
@@ -364,7 +632,7 @@ def parse_order(raw: str | None) -> list[str]:
     seen: list[str] = []
     for part in raw.split(","):
         pid = part.strip().lower()
-        if pid and pid not in seen and (pid in PROVIDERS_BY_ID or pid == "custom"):
+        if pid and pid not in seen and (pid in PROVIDERS_BY_ID or pid in ("custom", "guangshu-local")):
             seen.append(pid)
     for pid in DEFAULT_ORDER:
         if pid not in seen:
@@ -396,7 +664,8 @@ class GatewayError(RuntimeError):
 
 def _default_transport(provider: Provider, api_key: str, base_url: str,
                        model: str, messages: list) -> str:
-    client = LLMClient(api_key=api_key, base_url=base_url, model=model)
+    client = LLMClient(api_key=api_key, base_url=base_url, model=model,
+                       allow_anonymous=provider.key_optional)
     return client.chat(messages)
 
 
@@ -410,12 +679,16 @@ class ModelGateway:
         cooldown_seconds: float = 60.0,
         clock: Callable[[], float] = time.monotonic,
         settings_store=None,
+        catalog=None,
     ):
         # _base_env 是真实环境变量；settings_store 是网页设置保存的本地配置
         # （data/config.json）。有效配置 = 文件配置打底、环境变量优先覆盖，
         # 每次访问 env 时现合并，网页刚保存的 key 立刻生效、无需重启。
         self._base_env: dict = dict(os.environ if env is None else env)
         self.settings_store = settings_store
+        # v0.4 模型目录（catalog.ModelCatalog）：自动发现的新免费模型
+        # 参与自动选择；为 None 时用内置目录，行为与 v0.3 一致。
+        self.catalog = catalog
         self.transport = transport or _default_transport
         self.cooldown_seconds = cooldown_seconds
         self._clock = clock
@@ -475,9 +748,42 @@ class ModelGateway:
                     or "gpt-4o-mini",),
         )
 
+    def _local_provider(self) -> Provider | None:
+        """训练好的「光枢大模型」本地服务（v0.4），可选接入自动选择。
+
+        设置 GUANGSHU_LOCAL_BASE_URL（如 http://127.0.0.1:11434/v1，
+        Ollama / vLLM / llama.cpp 的 OpenAI-compatible 接口）后出现，
+        排在自动选择最前面：自己的模型优先，失败再切免费云端模型。
+        本地服务通常不需要 key，GUANGSHU_LOCAL_API_KEY 可选。
+        """
+        env = self.env
+        base = (env.get("GUANGSHU_LOCAL_BASE_URL")
+                or env.get("XINYANG_LOCAL_BASE_URL") or "").strip()
+        if not base:
+            return None
+        model = (env.get("GUANGSHU_LOCAL_MODEL")
+                 or env.get("XINYANG_LOCAL_MODEL") or "").strip() \
+            or "guangshu"
+        return Provider(
+            id="guangshu-local",
+            name="光枢大模型（本地自研）",
+            region="LOCAL",
+            tier="free",
+            base_url=base.rstrip("/"),
+            api_key_env="GUANGSHU_LOCAL_API_KEY",
+            default_model=model,
+            model_env="GUANGSHU_LOCAL_MODEL",
+            free_quota="本地运行，完全免费、数据不出本机",
+            signup_url="",
+            notes="微调训练见 docs/TRAINING.md 与 docs/FREE_GPU_TRAINING.md。",
+            models=(model,),
+        )
+
     def _build_order(self) -> list[str]:
         raw = self.env.get("XINYANG_PROVIDER_ORDER")
         order = parse_order(raw)
+        if self._local_provider() is not None:
+            order.insert(0, "guangshu-local")
         if self._custom_provider() is not None and "custom" not in order:
             # custom 未被显式写进顺序时排最前（延续 v0.1 行为）；
             # 若用户在 XINYANG_PROVIDER_ORDER 里写了 custom，parse_order 已按其位置放好。
@@ -491,12 +797,16 @@ class ModelGateway:
     def get_provider(self, provider_id: str) -> Provider | None:
         if provider_id == "custom":
             return self._custom_provider()
+        if provider_id == "guangshu-local":
+            return self._local_provider()
         return PROVIDERS_BY_ID.get(provider_id)
 
     def known_provider_ids(self) -> list[str]:
         ids = list(DEFAULT_ORDER)
         if self._custom_provider() is not None:
             ids.insert(0, "custom")
+        if self._local_provider() is not None:
+            ids.insert(0, "guangshu-local")
         return ids
 
     # ---------------- 状态 ----------------
@@ -509,13 +819,22 @@ class ModelGateway:
         result = []
         for pid in self._order:
             provider = self.get_provider(pid)
-            if provider is not None and provider.is_configured(self.env):
+            if provider is not None and provider.api_kind == "chat" and (
+                    provider.is_configured(self.env)
+                    or provider.id == "guangshu-local"):
                 result.append(provider)
         return result
 
     @property
+    def premium_auto_enabled(self) -> bool:
+        """顶级（付费自备 Key）模型是否允许进入自动选择；默认关，
+        只有用户显式设置 XINYANG_PREMIUM_AUTO=1 才开启，绝不默认产生费用。"""
+        return (self.env.get("XINYANG_PREMIUM_AUTO") or "").strip().lower() in ("1", "true", "yes")
+
+    @property
     def configured_count(self) -> int:
-        return len(self.configured_providers())
+        # 按 Key 去重计数：同一家多类别共用一个 Key 只算一家
+        return len({p.api_key_env for p in self.configured_providers()})
 
     @property
     def is_configured(self) -> bool:
@@ -529,15 +848,22 @@ class ModelGateway:
             provider = self.get_provider(pid)
             if provider is None:
                 continue
-            items.append(provider.status(
+            item = provider.status(
                 env, cooling_down=self._cooling_down(pid),
                 key_source=self.key_source(provider),
-            ))
+            )
+            if pid == "guangshu-local":
+                item["configured"] = True  # 本地服务不需要 key
+                item["group"] = "本地自研"
+                item["models"] = provider.catalog_models()
+            elif self.catalog is not None and pid in PROVIDERS_BY_ID:
+                item["models"] = self.catalog.models_for(provider)
+            items.append(item)
         return items
 
     # ---------------- 网页设置（一键配置） ----------------
     def settings_status(self) -> list[dict]:
-        """设置面板用的 14 家状态：绝不含 key 明文，只回 configured/来源。"""
+        """设置面板用的全部 provider 状态：绝不含 key 明文，只回 configured/来源。"""
         env = self.env
         items = []
         for provider in PROVIDERS:
@@ -594,6 +920,11 @@ class ModelGateway:
         if provider is None:
             raise ValueError(f"未知的大模型 provider：{provider_id}")
         env = self.env
+        if provider.api_kind != "chat":
+            return {"provider": provider.id, "provider_name": provider.name,
+                    "model": provider.model(env), "ok": False,
+                    "error": f"{provider.category}类为专用/本地/暂无公开接口，"
+                             "不做聊天连通测试；Key 已保存即完成接入登记"}
         use_model = (model or "").strip() or provider.model(env)
         base = {"provider": provider.id, "provider_name": provider.name,
                 "model": use_model}
@@ -618,6 +949,18 @@ class ModelGateway:
             return {**base, "ok": False, "error": error}
         return {**base, "ok": True, "reply": (reply or "")[:100]}
 
+    def _auto_model(self, provider: Provider, env: Mapping) -> str:
+        """自动选择时该家用哪个模型：用户显式配置的模型优先；
+        否则用目录里当前最强的免费模型（新强大模型自动更换到首选）。"""
+        pinned = (env.get(provider.model_env) or "").strip()
+        if pinned:
+            return pinned
+        if self.catalog is not None and provider.id in PROVIDERS_BY_ID:
+            best = self.catalog.best_model(provider)
+            if best:
+                return best
+        return provider.model(env)
+
     # ---------------- 调用 ----------------
     def chat(self, messages: list, provider_id: str | None = None,
              model: str | None = None) -> GatewayResult:
@@ -635,13 +978,23 @@ class ModelGateway:
         if selection == "mock":
             raise GatewayError("已选择本地 mock 模式")
         if selection == "auto":
-            candidates = [
-                p for p in self.configured_providers()
-                if not self._cooling_down(p.id)
-            ]
+            candidates = []
+            seen_keys = set()
+            for p in self.configured_providers():
+                if self._cooling_down(p.id):
+                    continue
+                if p.tier == "premium" and not self.premium_auto_enabled:
+                    continue
+                if p.api_key_env in seen_keys:
+                    continue  # 同一家多类别共用 Key，自动选择只试一次
+                seen_keys.add(p.api_key_env)
+                candidates.append(p)
             if not candidates:
                 if self.is_configured:
-                    raise GatewayError("已配置的免费模型都在冷却中（刚被限流），稍后再试")
+                    raise GatewayError(
+                        "没有可自动调用的免费模型（已配置的都在冷却中，"
+                        "或只配了顶级自备 Key 模型——顶级模型请手动点选，"
+                        "自动选择默认不产生费用）")
                 raise GatewayError(
                     "还没有配置任何免费模型的 API key"
                     "（见 docs/FREE_MODELS.md，配任意一家即可）"
@@ -652,8 +1005,19 @@ class ModelGateway:
                 if selection == "custom":
                     raise GatewayError("自定义接口还没配置：需要设置 XINYANG_LLM_API_KEY")
                 raise GatewayError(f"未知的大模型 provider：{selection}")
+            if provider.api_kind != "chat":
+                kind_note = {
+                    "media": "是专用生成/处理接口，不是聊天接口",
+                    "local": "是开源权重，需本地自部署后经本地服务接入",
+                    "info": "暂无公开 API，仅登记研究进展",
+                }.get(provider.api_kind, "不是聊天接口")
+                raise GatewayError(
+                    f"{provider.name}（{provider.category}类）{kind_note}，"
+                    "不能直接聊天；目录与 Key 已接入，"
+                    "聊天请用自动选择或聊天类模型")
             # 点名了具体模型时，即使该家没有默认模型也算配置可用
-            usable = provider.is_configured(env) or bool(
+            usable = provider.id == "guangshu-local" \
+                or provider.is_configured(env) or bool(
                 wanted_model and provider.api_key(env)
                 and all((env.get(n) or "").strip() for n in provider.extra_env)
             )
@@ -669,7 +1033,7 @@ class ModelGateway:
         for provider in candidates:
             use_model = (
                 wanted_model if selection != "auto" and wanted_model
-                else provider.model(env)
+                else self._auto_model(provider, env)
             )
             try:
                 reply = self.transport(

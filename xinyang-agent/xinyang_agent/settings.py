@@ -25,7 +25,7 @@ class SettingsStore:
 
     {"providers": {"bigmodel": {"api_key": "...", "extra": {"ENV": "值"},
                                   "model": "可选的模型覆盖"}},
-     "persona": {"name": "信仰", "owner": "lele", "style": "说话风格…"}}
+     "persona": {"name": "光枢", "owner": "lele", "style": "说话风格…"}}
     """
 
     def __init__(self, path: str | Path | None = None):
@@ -111,7 +111,7 @@ class SettingsStore:
             self._write(data)
             return True
 
-    # ---------------- 人设（信仰） ----------------
+    # ---------------- 人设（光枢） ----------------
     def get_persona(self) -> dict:
         """本地保存的人设覆盖（可能为空 dict，表示用默认人设）。"""
         persona = self.load().get("persona")

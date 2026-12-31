@@ -92,8 +92,8 @@ class CatalogTest(unittest.TestCase):
         catalog = ModelCatalog(self.path, fetcher=lambda p, k, u: [])
         gateway = ModelGateway(env={}, catalog=catalog)
         result = catalog.refresh_all(gateway)
-        self.assertEqual(len(result["skipped_unconfigured"]), 208)
-        self.assertGreaterEqual(result["total_models"], 328)
+        self.assertEqual(len(result["skipped_unconfigured"]), 210)
+        self.assertGreaterEqual(result["total_models"], 331)
 
 
 class LocalModelTest(unittest.TestCase):

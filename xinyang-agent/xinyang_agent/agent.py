@@ -18,6 +18,7 @@ from .memory import Memory
 from .persona import build_system_prompt, merge_persona
 from .providers import GatewayError, ModelGateway
 from .tools import ToolRegistry, create_default_tools
+from .updates import DynamicUpdates
 
 # 系统提示词由 persona.py 的「光枢」人设生成；用户在设置里改人设后
 # 每次调用现生成、立即生效。此常量是默认人设版，兼容旧引用。
@@ -39,7 +40,8 @@ class Agent:
                  tools: ToolRegistry | None = None,
                  gateway: ModelGateway | None = None,
                  catalog: ModelCatalog | None = None,
-                 codebench: CodeBench | None = None):
+                 codebench: CodeBench | None = None,
+                 updates: DynamicUpdates | None = None):
         self.memory = memory
         self.tools = tools or create_default_tools(memory)
         if gateway is not None:
@@ -64,6 +66,10 @@ class Agent:
         if self.gateway.catalog is None:
             self.gateway.catalog = self.catalog
         self.codebench = codebench or CodeBench(gateway=self.gateway)
+        # v0.8：动态自动接入更新（公开追踪源 + 已配置渠道官方列表）
+        self.updates = updates or DynamicUpdates(
+            self.catalog,
+            settings_store=getattr(self.gateway, "settings_store", None))
         # 兼容旧属性：是否已配置任意大模型
         self.llm = llm or LLMClient(
             api_key="gateway-configured" if self.gateway.is_configured else ""  # 仅兼容旧属性的占位标记，不是真 key

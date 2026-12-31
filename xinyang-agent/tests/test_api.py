@@ -66,7 +66,7 @@ class HttpApiTest(unittest.TestCase):
         data = json.loads(body)
         self.assertEqual(data["status"], "ok")
         self.assertEqual(data["name"], "光枢 Agent")
-        self.assertEqual(data["version"], "0.7.0")
+        self.assertEqual(data["version"], "0.8.0")
         self.assertFalse(data["llm_configured"])
         self.assertEqual(data["providers_configured"], 0)
         self.assertEqual(data["mode"], "mock")

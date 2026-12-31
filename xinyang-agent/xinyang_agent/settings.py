@@ -44,6 +44,8 @@ class SettingsStore:
             return {"providers": {}}
         if not isinstance(data.get("persona"), dict):
             data.pop("persona", None)
+        if not isinstance(data.get("updates"), dict):
+            data.pop("updates", None)
         return data
 
     def get(self, provider_id: str) -> dict:
@@ -136,6 +138,35 @@ class SettingsStore:
             data["persona"] = clean
             self._write(data)
         return clean
+
+    # ---------------- 动态自动更新设置（v0.8） ----------------
+    def get_update_settings(self) -> dict:
+        saved = self.load().get("updates")
+        saved = saved if isinstance(saved, dict) else {}
+        try:
+            interval = int(saved.get("interval_hours", 24))
+        except (TypeError, ValueError):
+            interval = 24
+        return {"enabled": bool(saved.get("enabled", True)),
+                "interval_hours": max(1, min(168, interval))}
+
+    def save_update_settings(self, payload: dict) -> dict:
+        if not isinstance(payload, dict):
+            raise ValueError("更新设置必须是对象")
+        current = self.get_update_settings()
+        if "enabled" in payload:
+            current["enabled"] = bool(payload["enabled"])
+        if "interval_hours" in payload:
+            try:
+                interval = int(payload["interval_hours"])
+            except (TypeError, ValueError):
+                raise ValueError("检查间隔必须是小时数（1-168）")
+            current["interval_hours"] = max(1, min(168, interval))
+        with self._lock:
+            data = self.load()
+            data["updates"] = current
+            self._write(data)
+        return current
 
     # ---------------- 转成环境变量视图 ----------------
     def as_env(self, providers_by_id: dict) -> dict:

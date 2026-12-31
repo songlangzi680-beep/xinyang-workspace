@@ -25,13 +25,13 @@ EXTRA = ("dots-vision", "sensenova-vision", "sensenova-image",
 
 class V07RegistryTest(unittest.TestCase):
     def test_counts(self):
-        self.assertEqual(len(PROVIDERS), 208)
-        self.assertEqual(len(model_catalog()), 328)
+        self.assertEqual(len(PROVIDERS), 210)
+        self.assertEqual(len(model_catalog()), 331)
         chat = [p for p in PROVIDERS if p.category == "聊天"]
-        self.assertEqual(len(chat), 62)
-        self.assertEqual(sum(len(p.catalog_models()) for p in chat), 158)
+        self.assertEqual(len(chat), 63)
+        self.assertEqual(sum(len(p.catalog_models()) for p in chat), 159)
         self.assertEqual(Counter(p.tier for p in chat),
-                         Counter({"free": 26, "trial": 22, "premium": 14}))
+                         Counter({"free": 26, "trial": 23, "premium": 14}))
         ids = [p.id for p in PROVIDERS]
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -91,7 +91,7 @@ class V07RegistryTest(unittest.TestCase):
     def test_settings_status_covers_all(self):
         gateway = ModelGateway(env={}, transport=lambda *a: "ok")
         status = gateway.settings_status()
-        self.assertEqual(len(status), 208)
+        self.assertEqual(len(status), 210)
         by_id = {s["id"]: s for s in status}
         for pid in CN_FREE + INTL_FREE + TRIAL + EXTRA:
             self.assertIn(pid, by_id)

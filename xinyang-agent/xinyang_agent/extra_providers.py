@@ -29,7 +29,7 @@ LOCAL = "http://127.0.0.1:11434/v1"
 
 
 def P(pid, name, category, region, tier, kind, models, quota,
-      env="", base="", url="", notes=""):
+      env="", base="", url="", notes="", auth_header="Authorization", privacy_note="", backup_only=False):
     models = tuple(models)
     return {
         "id": pid, "name": name, "category": category, "region": region,
@@ -38,7 +38,8 @@ def P(pid, name, category, region, tier, kind, models, quota,
         "default_model": models[0] if models else "",
         "model_env": pid.upper().replace("-", "_") + "_MODEL",
         "free_quota": quota, "signup_url": url, "notes": notes,
-        "models": models,
+        "models": models, "auth_header": auth_header,
+        "privacy_note": privacy_note, "backup_only": backup_only,
     }
 
 
@@ -251,7 +252,7 @@ EXTRA_PROVIDER_SPECS += [
       "免费预览、下载付费；API 需 Business 档起", url="https://hyper3d.ai",
       notes="PBR 材质强。"),
     P("hunyuan3d", "腾讯混元 3D（开源自部署）", "3D生成", "CN", "free",
-      "local", ["Hunyuan3D"], "开放权重免费自托管；托管 API 按量计费",
+      "local", ["Hunyuan3D 3.6", "Hunyuan3D"], "混元3D 3.6 开放权重免费自托管；托管 API 按量计费",
       url=HF, notes="需自己的 GPU；国内团队开源。"),
     P("hi3d", "Hi3D（试用额度）", "3D生成", "INTL", "trial", "media",
       ["Hi3D 3.0"], "一次性 100 免费积分（2026-10 核查）",
@@ -657,7 +658,7 @@ EXTRA_PROVIDER_SPECS += [
       "Preview 免费体验：约 60 次/分钟、150 万 tokens/分钟",
       env="DOTS_API_KEY", base="https://note3-prev-api.askdiandian.com/v1",
       url="https://dots.ai/platform",
-      notes="280B MoE，文本/图片/视频/音频输入、512K 上下文；与聊天共用 dots Key；国内直连。"),
+      notes="280B MoE，文本/图片/视频/音频输入、512K 上下文；与聊天共用 dots Key；Key 放 api-key 请求头已适配；国内直连。", auth_header="api-key"),
     P("sensenova-vision", "商汤 SenseNova 多模态", "多模态", "CN", "free", "chat",
       ["sensenova-6.8-flash-lite"],
       "公测免费双积分池（数值以控制台为准）", env="SENSENOVA_API_KEY",

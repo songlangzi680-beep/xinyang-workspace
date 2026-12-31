@@ -49,6 +49,9 @@ class Provider:
     key_optional: bool = False  # True=匿名免费（如 OVH），填 anonymous 启用、不发真实 key
     category: str = "聊天"      # 类别：聊天/多模态/图像生成/…（见 CATEGORIES）
     api_kind: str = "chat"      # chat 可直接聊天调用 / media 专用接口 / local 开源本地 / info 暂无公开 API
+    auth_header: str = "Authorization"  # 鉴权头：默认 Bearer；dots 等用 api-key 原样
+    privacy_note: str = ""      # 隐私提醒：如请求内容会被记录
+    backup_only: bool = False   # True=只作备用通道，自动选择排最后
 
     @property
     def group(self) -> str:
@@ -123,6 +126,9 @@ class Provider:
             "signup_url": self.signup_url,
             "notes": self.notes,
             "cooling_down": cooling_down,
+            "auth_header": self.auth_header,
+            "privacy_note": self.privacy_note,
+            "backup_only": self.backup_only,
         }
 
 
@@ -211,8 +217,10 @@ PROVIDERS: tuple[Provider, ...] = (
         default_model="DeepSeek-V4-Flash", model_env="AMD_TOKEN_FACTORY_MODEL",
         free_quota="免费共享 API：每日积分上限（北京时间 0 点重置），约 20 RPM；官方未公布具体 token 数",
         signup_url="https://developer.amd.com.cn",
-        notes="国内直连；免费试用/开发服务非生产、禁止转售；模型池轮换，以 GET /models 为准；key 为 rc- 前缀。",
+        notes="国内直连；免费试用/开发服务非生产、禁止转售；每日积分 0 点重置、别当生产用；模型池轮换，以 GET /models 为准；key 为 rc- 前缀。",
         models=("DeepSeek-V4-Flash", "GLM-5.3-Flash", "Qwen3.8-Flash-Next"),
+        privacy_note="⚠️ 请求内容会被记录：敏感资料不要发进去，只作备用通道",
+        backup_only=True,
     ),
     Provider(
         id="dots", name="小红书 dots3-note", region="CN", tier="free",
@@ -220,8 +228,9 @@ PROVIDERS: tuple[Provider, ...] = (
         default_model="dots3-note-preview", model_env="DOTS_MODEL",
         free_quota="Preview 免费体验：约 60 次/分钟、150 万 tokens/分钟；收费前会提前公告",
         signup_url="https://dots.ai/platform",
-        notes="国内直连；280B MoE 多模态（文本/图/视频/音频输入）、512K 上下文、Apache 2.0 开源；Preview 版接口可能变，模型名以平台文档为准（另有 dots3-note-prev 写法）。",
-        models=("dots3-note-preview",),
+        notes="国内直连；280B MoE 多模态（文本/图/视频/音频输入）、512K 上下文、Apache 2.0 开源；Key 放 api-key 请求头（不是 Bearer），光枢已适配；模型名 dots3-note-prev / dots3-note-preview 以平台文档为准。",
+        models=("dots3-note-preview", "dots3-note-prev"),
+        auth_header="api-key",
     ),
     Provider(
         id="sensenova", name="商汤 SenseNova", region="CN", tier="free",
@@ -277,7 +286,7 @@ PROVIDERS: tuple[Provider, ...] = (
         api_key_env="OPENROUTER_API_KEY",
         default_model="openrouter/free",
         model_env="OPENROUTER_MODEL",
-        free_quota=":free 模型 20 RPM、50 次/天",
+        free_quota="零价格模型（动态核查约 18 个）20 RPM、每日 50 次上限；名单轮换，动态自动更新会发现新零价模型",
         signup_url="https://openrouter.ai/keys",
         notes="openrouter/free 会自动路由到当下可用的免费模型；也可指定某个 :free 模型。",
         models=("openrouter/free", "baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3-ultra-550b-a55b:free"),
@@ -415,6 +424,7 @@ PROVIDERS: tuple[Provider, ...] = (
         signup_url="https://kilo.ai",
         notes="⚠️ 免费端点可能记录提示词用于评估/训练，敏感内容勿发；免费名单轮换，以 /models 为准。国内连通性因网络而异。",
         models=("kilo-auto/free", "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3.5-super-vl:free", "reflection/beam-free"),
+        privacy_note="⚠️ 免费端点可能记录提示词：敏感资料不要发进去，只作备用通道", backup_only=True,
     ),
     Provider(
         id="vercel", name="Vercel AI Gateway", region="INTL", tier="free",
@@ -482,7 +492,7 @@ PROVIDERS: tuple[Provider, ...] = (
         model_env="TOKENHUB_MODEL",
         free_quota="试用：约 1M tokens/模型（2026-12-31 前领取）；hunyuan-lite 永久免费",
         signup_url="https://cloud.tencent.com",
-        notes="新人包领取截止 2026-12-31（就是今天），有效期口径冲突以控制台为准；hunyuan-lite 永久免费不限量（QPS 5）。",
+        notes="新人包每模型 100 万 Tokens、领取截止 2026-12-31，需冻结账户余额；lele 无余额已决定不领——只登记通道不催领。hunyuan-lite 永久免费不限量（QPS 5）。",
         models=("hy4-flash", "hunyuan-lite"),
     ),
     Provider(
@@ -605,9 +615,9 @@ PROVIDERS: tuple[Provider, ...] = (
         id="qiniu", name="七牛云 AI 推理", region="CN", tier="trial",
         base_url="https://api.qnaigc.com/v1", api_key_env="QINIU_API_KEY",
         default_model="deepseek/deepseek-v4.1-flash", model_env="QINIU_MODEL",
-        free_quota="试用：300 万 tokens 共享包（另有每日额度活动 2026-12-31 截止，以控制台为准）",
+        free_quota="试用：Conatus 每日免费约 1 亿 Token 活动 2026-12-31 停调（需实名）；另有 300 万 tokens 共享包，以控制台为准",
         signup_url="https://www.qiniu.com/products/ai-token-api",
-        notes="国内直连；50+ 主流模型；活动口径变化快，额度用完转按量计费，留意账单。",
+        notes="国内直连；50+ 主流模型；Conatus 每日免费活动 2026-12-31 停调、需实名认证，额度用尽直接拒绝不扣费（以控制台为准）；其余额度用完转按量计费，留意账单。",
         models=("deepseek/deepseek-v4.1-flash", "z-ai/glm-5.4", "moonshotai/kimi-k3.1-pro", "qwen/qwen4-max"),
     ),
     Provider(
@@ -815,6 +825,26 @@ PROVIDERS: tuple[Provider, ...] = (
 # 注册表数据在 extra_providers.py；同厂多类别共用 Key，自动选择只用 chat 类。
 from .extra_providers import EXTRA_PROVIDER_SPECS as _EXTRA_SPECS
 
+# v0.8 动态帖子补接入：SCNet（聊天试用）+ E2B（代码沙箱类别）
+PROVIDERS = PROVIDERS + (
+    Provider(
+        id="scnet", name="SCNet 国家超算互联网", region="CN", tier="trial",
+        base_url="https://api.scnet.cn/api/llm/v1", api_key_env="SCNET_API_KEY",
+        default_model="", model_env="SCNET_MODEL",
+        free_quota="试用：新用户赠约 1000 万 Token，领取截止 2026-12-31（以控制台为准）",
+        signup_url="https://www.scnet.cn",
+        notes="国内直连；⚠️ 赠额用完后自动扣现金余额，防扣费：不用就不要充值、留意账单；模型 ID 以控制台为准填 SCNET_MODEL，接口域名以控制台为准。",
+    ),
+    Provider(
+        id="e2b", name="E2B 代码沙箱", region="INTL", tier="trial",
+        base_url="https://api.e2b.app", api_key_env="E2B_API_KEY",
+        default_model="base", model_env="E2B_MODEL",
+        free_quota="试用：免费档一次性约 100 美元沙箱额度（以官网为准）",
+        signup_url="https://e2b.dev",
+        notes="代码沙箱类别（不是聊天模型）：云端隔离运行代码；⚠️ 一次性额度，部分账号需 5 美元卡验证且不可退，介意就不要绑卡。",
+        models=("base",), category="代码", api_kind="media",
+    ),
+)
 PROVIDERS = PROVIDERS + tuple(Provider(**spec) for spec in _EXTRA_SPECS)
 
 # 前台类别分组（顺序即展示顺序）
@@ -904,7 +934,8 @@ class GatewayError(RuntimeError):
 def _default_transport(provider: Provider, api_key: str, base_url: str,
                        model: str, messages: list) -> str:
     client = LLMClient(api_key=api_key, base_url=base_url, model=model,
-                       allow_anonymous=provider.key_optional)
+                       allow_anonymous=provider.key_optional,
+                       auth_header=provider.auth_header)
     return client.chat(messages)
 
 
@@ -1228,6 +1259,8 @@ class ModelGateway:
                     continue  # 同一家多类别共用 Key，自动选择只试一次
                 seen_keys.add(p.api_key_env)
                 candidates.append(p)
+            # 备用通道（如会记录请求内容的 AMD）排最后
+            candidates.sort(key=lambda p: (p.tier == "trial", p.backup_only))
             if not candidates:
                 if self.is_configured:
                     raise GatewayError(

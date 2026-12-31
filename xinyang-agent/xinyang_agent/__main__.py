@@ -16,6 +16,7 @@ def main() -> None:
     gateway = ModelGateway(settings_store=SettingsStore(config.config_path))
     agent = Agent(memory=memory, gateway=gateway)
     server = create_server(config.host, config.port, agent)
+    agent.updates.start_scheduler(gateway)  # 动态自动更新：到期自动检查接入
     if gateway.is_configured:
         names = "、".join(p.name for p in gateway.configured_providers())
         mode = f"免费模型网关（已配置 {gateway.configured_count} 家：{names}）"

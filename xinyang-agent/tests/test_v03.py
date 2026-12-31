@@ -76,7 +76,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_catalog_total_and_free_classification(self):
         catalog = model_catalog()
-        self.assertEqual(len(catalog), 328)
+        self.assertEqual(len(catalog), 331)
         for entry in catalog:
             self.assertIn(entry["group"], MODEL_GROUPS)
             # 免费组必须是真免费；顶级组必须标注 premium
@@ -84,7 +84,7 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(entry["tier"], "free", entry)
             if entry["group"] == "顶级模型（自备 Key）":
                 self.assertEqual(entry["tier"], "premium", entry)
-        self.assertEqual(len(PROVIDERS), 208)
+        self.assertEqual(len(PROVIDERS), 210)
 
     def test_status_includes_models_and_group_without_key(self):
         gateway = ModelGateway(env={"BIGMODEL_API_KEY": FAKE_KEY})
@@ -188,7 +188,7 @@ class GatewaySettingsTest(unittest.TestCase):
         gateway.save_key("bigmodel", FAKE_KEY)
         blob = json.dumps(gateway.settings_status(), ensure_ascii=False)
         self.assertNotIn(FAKE_KEY, blob)
-        self.assertEqual(len(gateway.settings_status()), 208)
+        self.assertEqual(len(gateway.settings_status()), 210)
 
     def test_specified_model_chat(self):
         calls = []

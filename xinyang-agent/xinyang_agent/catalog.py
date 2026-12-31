@@ -128,7 +128,10 @@ def default_fetcher(provider: Provider, api_key: str, base_url: str) -> list:
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/models",
         method="GET",
-        headers={} if api_key in ("", "anonymous") else {"Authorization": f"Bearer {api_key}"},
+        headers={} if api_key in ("", "anonymous") else {
+            provider.auth_header: (f"Bearer {api_key}"
+                                   if provider.auth_header == "Authorization"
+                                   else api_key)},
     )
     try:
         with urllib.request.urlopen(request, timeout=20) as resp:
@@ -306,6 +309,36 @@ class ModelCatalog:
             self._save(data)
         return {"provider": provider.id, "ok": True, "added": added,
                 "removed": removed, "replaced": replaced, "best": new_best}
+
+    def ingest_discovered(self, provider: Provider, models: list[str],
+                          source: str) -> dict:
+        """把公开动态发现的免费模型接入目录（不下线已有模型）。
+
+        只接受 is_free_model 判定通过的；新模型记 added 日志并参与
+        自动选择排序。返回 {added, best}。
+        """
+        free = [m for m in dict.fromkeys(models) if is_free_model(provider, m)]
+        with self._lock:
+            data = self.load()
+            entry = dict(data["providers"].get(provider.id) or {})
+            old = list(entry.get("discovered") or [])
+            builtin = provider.catalog_models()
+            added = [m for m in free if m not in old and m not in builtin]
+            entry["discovered"] = old + added
+            entry["deprecated"] = [m for m in (entry.get("deprecated") or [])
+                                   if m not in free]
+            entry["checked_at"] = _now()
+            data["providers"][provider.id] = entry
+            self._save(data)
+            best = self.best_model(provider)
+            entry["best"] = best
+            for model in added:
+                data["changelog"].append(self._log(
+                    provider, "added", model,
+                    f"{source}发现新的免费模型，已自动加入自动选择"))
+            data["changelog"] = data["changelog"][-MAX_CHANGELOG:]
+            self._save(data)
+        return {"added": added, "best": best}
 
     @staticmethod
     def _log(provider: Provider, kind: str, model: str, detail: str) -> dict:

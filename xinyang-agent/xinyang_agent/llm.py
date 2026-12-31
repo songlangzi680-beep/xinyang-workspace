@@ -22,12 +22,14 @@ class LLMError(RuntimeError):
 
 class LLMClient:
     def __init__(self, api_key: str = "", base_url: str = "", model: str = "",
-                 timeout: float = 60.0, allow_anonymous: bool = False):
+                 timeout: float = 60.0, allow_anonymous: bool = False,
+                 auth_header: str = "Authorization"):
         self.api_key = (api_key or "").strip()
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.model = (model or "gpt-4o-mini").strip()
         self.timeout = timeout
         self.allow_anonymous = allow_anonymous  # 匿名免费端点（如 OVH）：不发真实 key
+        self.auth_header = auth_header or "Authorization"  # dots 等用 api-key 原样
 
     @property
     def is_configured(self) -> bool:
@@ -47,7 +49,9 @@ class LLMClient:
             headers={
                 "Content-Type": "application/json; charset=utf-8",
                 **({} if self.allow_anonymous and self.api_key in ("", "anonymous")
-                   else {"Authorization": f"Bearer {self.api_key}"}),
+                   else {self.auth_header: (f"Bearer {self.api_key}"
+                         if self.auth_header == "Authorization"
+                         else self.api_key)}),
             },
         )
         try:

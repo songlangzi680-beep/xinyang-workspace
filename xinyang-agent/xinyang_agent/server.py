@@ -16,6 +16,9 @@
 - GET  /api/brand                 品牌信息（光枢 Agent）
 - GET  /api/catalog               模型目录（含自动发现）+ 更新日志
 - POST /api/catalog/refresh       刷新目录：发现新免费模型/下线/自动更换（本机）
+- GET  /api/updates               动态自动更新状态/来源/最近发现
+- POST /api/updates/check         立即检查动态并自动接入新免费模型（本机）
+- POST /api/updates/settings      开关自动更新/检查间隔（本机）
 - GET  /api/code/languages|projects  代码工作台：语言与项目
 - POST /api/code/develop          {language,requirement,project} 生成+运行+修复（本机）
 - POST /api/code/run              {project,file,language} 运行文件（本机）
@@ -141,6 +144,21 @@ def handle_settings_persona_payload(agent: Agent, payload: object) -> tuple[int,
 def handle_catalog_refresh_payload(agent: Agent, payload: object) -> tuple[int, dict]:
     """刷新免费模型目录：已配置的家调 /models 发现新模型并自动更换首选。"""
     return 200, agent.catalog.refresh_all(agent.gateway)
+
+
+def handle_updates_check_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    """立即检查动态：公开追踪源 + 已配置渠道，新免费模型自动接入。"""
+    return 200, agent.updates.check_now(agent.gateway)
+
+
+def handle_updates_settings_payload(agent: Agent, payload: object) -> tuple[int, dict]:
+    if not isinstance(payload, dict):
+        return 400, {"error": "请求体必须是 JSON 对象"}
+    try:
+        settings = agent.updates.save_settings(payload)
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    return 200, {"ok": True, "settings": settings}
 
 
 def handle_code_develop_payload(agent: Agent, payload: object) -> tuple[int, dict]:
@@ -271,6 +289,8 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                     self._send_json(404, {"error": "品牌标志文件缺失"})
             elif path == "/api/brand":
                 self._send_json(200, {"brand": BRAND, "version": __version__})
+            elif path == "/api/updates":
+                self._send_json(200, agent.updates.status())
             elif path == "/api/catalog":
                 self._send_json(200, {
                     "catalog": agent.catalog.catalog(),
@@ -344,6 +364,8 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
                 "/api/settings/test": handle_settings_test_payload,
                 "/api/settings/persona": handle_settings_persona_payload,
                 "/api/catalog/refresh": handle_catalog_refresh_payload,
+                "/api/updates/check": handle_updates_check_payload,
+                "/api/updates/settings": handle_updates_settings_payload,
                 "/api/code/develop": handle_code_develop_payload,
                 "/api/code/run": handle_code_run_payload,
                 "/api/code/file": handle_code_file_payload,
@@ -352,10 +374,10 @@ def make_handler(agent: Agent) -> type[BaseHTTPRequestHandler]:
             if handler is None:
                 self._send_json(404, {"error": f"未找到路径：{path}"})
                 return
-            if path.startswith(("/api/settings/", "/api/catalog/", "/api/code/")) \
+            if path.startswith(("/api/settings/", "/api/catalog/", "/api/code/", "/api/updates/")) \
                     and not self._require_loopback():
                 return
-            if path == "/api/catalog/refresh" and not int(
+            if path in ("/api/catalog/refresh", "/api/updates/check") and not int(
                     self.headers.get("Content-Length") or 0):
                 payload = {}
             else:

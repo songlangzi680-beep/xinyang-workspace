@@ -11,8 +11,8 @@ NEW_TRIAL = ("qianfan", "minimax", "scaleway", "cerebras")
 
 class NewProvidersTest(unittest.TestCase):
     def test_registry_totals_and_tiers(self):
-        self.assertEqual(len(PROVIDERS), 208)
-        self.assertEqual(len(model_catalog()), 328)
+        self.assertEqual(len(PROVIDERS), 210)
+        self.assertEqual(len(model_catalog()), 331)
         for pid in NEW_FREE:
             self.assertEqual(PROVIDERS_BY_ID[pid].tier, "free", pid)
         for pid in NEW_TRIAL:
